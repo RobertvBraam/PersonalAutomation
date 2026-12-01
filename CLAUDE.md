@@ -12,6 +12,7 @@ Robert's personal setup files, the scripts that run his home network, and the se
 | `CmderConfig.xml` | Cmder (ConEmu) settings export, the old terminal setup |
 | `.wezterm.lua`, `aliases` | The move from Cmder: a WezTerm config, and the aliases as Cmder, Git and PowerShell versions |
 | `.gitconfig` | Personal Git config. The email is the placeholder `%SECRET%`; keep it that way |
+| `claude/settings.json` | Claude Code plugin setup (extra marketplaces, plugins enabled everywhere), copied to `C:\Users\Robert\.claude\settings.json` on a new computer. Only plugin entries: the live settings hold more that does not belong in a public repo |
 | `sql/` | One-off SQL Server queries |
 | `home-network/router/` | OpenWrt scripts for the Netgear R7800 router |
 | `home-network/pihole/` | The `direct-sites` command for the Pi-hole, and its test |
