@@ -167,6 +167,35 @@ in
     options = "--delete-older-than 14d";
   };
 
+  # The server's CPU and memory, sent to the SigNoz that TableTab runs. Only the
+  # contrib build has the host metrics receiver.
+  # TODO: TableTab's ingest endpoint takes posts without a token, so anyone could
+  # send metrics under this server's name. When that endpoint gets a token, add
+  # it to the exporter's headers, read from the volume like the runners' token.
+  services.opentelemetry-collector = {
+    enable = true;
+    package = pkgs.opentelemetry-collector-contrib;
+    settings = {
+      receivers.hostmetrics = {
+        collection_interval = "60s";
+        scrapers = {
+          cpu.metrics."system.cpu.utilization".enabled = true;
+          memory.metrics."system.memory.utilization".enabled = true;
+        };
+      };
+      processors.resourcedetection = {
+        detectors = [ "system" ];
+        system.hostname_sources = [ "os" ];
+      };
+      exporters.otlphttp.endpoint = "https://otel.tabletab.app";
+      service.pipelines.metrics = {
+        receivers = [ "hostmetrics" ];
+        processors = [ "resourcedetection" ];
+        exporters = [ "otlphttp" ];
+      };
+    };
+  };
+
   systemd.services.tabletab-runners = lib.mkMerge [
     (runnerService "sync")
     {
