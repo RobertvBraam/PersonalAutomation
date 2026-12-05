@@ -167,6 +167,60 @@ in
     options = "--delete-older-than 14d";
   };
 
+  # The server's CPU, memory, disk and network, sent to the SigNoz that TableTab
+  # runs. Only the contrib build has the host metrics receiver. Only the root
+  # disk, the volume and the physical interface are counted: the containers'
+  # virtual interfaces and mounts come and go with every job.
+  # TODO: TableTab's ingest endpoint takes posts without a token, so anyone could
+  # send metrics under this server's name. When that endpoint gets a token, add
+  # it to the exporter's headers, read from the volume like the runners' token.
+  services.opentelemetry-collector = {
+    enable = true;
+    package = pkgs.opentelemetry-collector-contrib;
+    settings = {
+      receivers.hostmetrics = {
+        collection_interval = "60s";
+        scrapers = {
+          cpu.metrics."system.cpu.utilization".enabled = true;
+          memory.metrics."system.memory.utilization".enabled = true;
+          filesystem = {
+            include_mount_points = {
+              match_type = "strict";
+              mount_points = [
+                "/"
+                persist
+              ];
+            };
+            metrics."system.filesystem.utilization".enabled = true;
+          };
+          disk.include = {
+            match_type = "regexp";
+            devices = [ "^(sd[a-z]|vd[a-z]|nvme[0-9]+n[0-9]+)$" ];
+          };
+          network.exclude = {
+            match_type = "regexp";
+            interfaces = [
+              "^lo$"
+              "^veth"
+              "^docker"
+              "^br-"
+            ];
+          };
+        };
+      };
+      processors.resourcedetection = {
+        detectors = [ "system" ];
+        system.hostname_sources = [ "os" ];
+      };
+      exporters.otlphttp.endpoint = "https://otel.tabletab.app";
+      service.pipelines.metrics = {
+        receivers = [ "hostmetrics" ];
+        processors = [ "resourcedetection" ];
+        exporters = [ "otlphttp" ];
+      };
+    };
+  };
+
   systemd.services.tabletab-runners = lib.mkMerge [
     (runnerService "sync")
     {

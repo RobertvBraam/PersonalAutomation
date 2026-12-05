@@ -18,6 +18,7 @@ Nothing here ever stops a runner that is running a job.
 - **Before it replaces them, it takes them out of rotation.** It removes the `tabletab` label from the server's runners on GitHub, so they get no new job while a running one carries on. If a job is running, the change waits for the next hour and the labels go back. A run that dies half way leaves a note, and the next run puts the labels back.
 - **Every night at 04:00 in Japan** (19:00 UTC) the server starts clean. It builds its newest system from this repository's `master` on the newest commit of the NixOS release branch. Then it takes the runners out of rotation, waits up to two hours for running jobs, removes every container, image, volume and its table-tab checkout, and reboots into the new system. At boot the hourly service brings fresh runners up. A build that fails leaves the machine as it was, and a job that outlasts the two hours skips that night.
 - **Routing stays on.** The repository variables `RUNNER_LABEL` and `GATE_RUNNER_LABEL` decide where jobs go, and both must be `tabletab` for jobs to land here. Whenever the server brings runners up it sets `RUNNER_LABEL` back if it is missing: a laptop's `pnpm runner:down` clears it when it finds the server's runners out of rotation. The server never clears it, so jobs wait out a restart, and it never touches `GATE_RUNNER_LABEL`.
+- **CPU, memory, disk and network go to SigNoz.** `opentelemetry-collector` reads them every minute and sends them to TableTab's SigNoz (`otel.tabletab.app`), under the host name `github-runner`. The endpoint takes posts without a token, so nothing secret is involved. While SigNoz is down the metrics for that time are dropped and nothing else is affected.
 
 So a merged change to `nixos/` deploys itself the next night, and the first jobs of the day download their tools again (the .NET SDK, Node, packages, browsers).
 
@@ -40,6 +41,7 @@ Host github-runner
 | How last night went | `ssh github-runner "journalctl -u nixos-upgrade -u tabletab-runners-maintenance --since yesterday --no-pager"` |
 | The containers | `ssh github-runner "docker ps"` |
 | Is the volume mounted | `ssh github-runner "findmnt /persist"` |
+| Is the metrics export running, and what it printed | `ssh github-runner "systemctl status opentelemetry-collector; journalctl -u opentelemetry-collector -n 30 --no-pager"` |
 | What a runner is doing | `ssh github-runner "docker compose -p tabletab-runner logs --tail 50 runner"` |
 | Run the hourly check now | `ssh github-runner "systemctl start tabletab-runners"` |
 | Clean start now: wait for jobs, wipe, reboot | `ssh github-runner "systemctl start --no-block tabletab-runners-maintenance"` |
@@ -63,6 +65,7 @@ A server runner that is online without the `tabletab` label is out of rotation o
 | When the night starts | `dates` under `system.autoUpgrade` in `nixos/configuration.nix` |
 | Which repository | `repository` in `nixos/configuration.nix`. It must have table-tab's `scripts/runner.sh` |
 | The NixOS release | `nixosRelease` in `nixos/configuration.nix` and the `nixpkgs` input in `nixos/flake.nix` |
+| Where the host metrics go | `exporters.otlphttp.endpoint` in `nixos/configuration.nix` |
 | Server size | `server_type` in `terraform/main.tf` |
 | Location | `location` in `terraform/main.tf`. It replaces the server, and the volume cannot follow: Terraform refuses until `prevent_destroy` and `delete_protection` are off the volume, and the new volume needs step 4 again |
 
@@ -201,3 +204,4 @@ ssh-keygen -R <address>
 - The hourly run knows which three paths in table-tab the runners are built from. If `scripts/runner.sh` starts reading a fourth, the copy here has to follow.
 - After taking the runners out of rotation, the script waits 15 seconds before it trusts that no job is on its way. That number is a guess.
 - The versioning and the delete lock on the state's storage account were set by hand (step 1), because no Terraform owns that account. An account that is created again comes back without them.
+- The host metrics export carries no token, because TableTab's ingest endpoint takes none. Anyone could send metrics under this server's name. When that endpoint gets a token, the exporter in `nixos/configuration.nix` needs it in its headers.
