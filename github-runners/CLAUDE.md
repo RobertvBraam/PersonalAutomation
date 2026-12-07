@@ -1,6 +1,6 @@
 # CLAUDE.md: GitHub runners server
 
-`README.md` in this folder is the operating manual: daily commands and setting the server up from scratch. Read it before changing anything here, and keep it in step with the files.
+One server that runs TableTab's GitHub Actions runners. It exists so that CI runs at any hour without a laptop that has to stay awake. The server starts clean every night, so leftovers from one day's jobs never reach the next. `README.md` in this folder is the operating manual: daily commands and setting the server up from scratch. Read it before changing anything here, and keep it in step with the files.
 
 ## Layout
 

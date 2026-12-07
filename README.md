@@ -1,14 +1,26 @@
 # PersonalAutomation
 ## Home repository
-This is the home repository: the ways of working for every repository Robert works on, and an index of the repositories he owns.
+This is the home repository: the ways of working that hold in every repository, an index of those repositories, and the setup the work runs on.
+### Business case
+It is for the engineer who owns these repositories, and for anyone, human or assistant, who works in one of them, on whichever computer. Without it, what one repository learns stays in that repository, every new project starts from nothing, and a single shared instruction file lets the facts of one repository leak into all the others. Each part has its own goal:
+
+| Part | Goal |
+|---|---|
+| `WAYS-OF-WORKING.md` | The practices that proved themselves in one repository hold in all of them, and a new project has them from its first commit. Every change ships under the name of the engineer who is responsible for it. |
+| `REPOSITORIES.md` | Any session, on any computer, knows which repositories exist and what each one is for, without opening them all. |
+| `scripts/check-bleed.sh` | What is true of one repository stays in that repository: its names, its domain and its decisions never reach another one through the shared rules. |
+| Machine setup (`Chocolatey.config`, `.wezterm.lua`, `aliases`, `.gitconfig`) | A new Windows computer is ready for work by installing from these files, not by remembering what the last one had. |
+| `home-network/` | Every device in the house is private and free of ads and trackers, without setting anything up on the device. |
+| `github-runners/` | CI runs at any hour without a laptop that has to stay awake, on a server that starts clean every night. |
+### Using it
 - `WAYS-OF-WORKING.md` holds the rules and habits that hold in every repository. Nothing in it names a repository: what is true of one repository lives in that repository.
-- `REPOSITORIES.md` has one line per repository: what it is for, where it is cloned, where to clone it from.
-- Sessions start in `C:\Users\Robert\Projects`, the folder that holds every clone, and read both files through that folder's `CLAUDE.md`. That file is in no repository. On a new computer, create it with these two lines:
+- `REPOSITORIES.md` has one line per repository: what it is for, and where to clone it from.
+- Every repository is cloned into one folder, next to this one. Sessions start in that folder and read both files through its `CLAUDE.md`, which is in no repository. On a new computer, create it with these two lines:
   ```
   @PersonalAutomation/WAYS-OF-WORKING.md
   @PersonalAutomation/REPOSITORIES.md
   ```
-- Sessions read the files from the checkout at `C:\Users\Robert\Projects\PersonalAutomation`, so keep that checkout on `master` and pulled. The first session started inside another repository asks once to allow these imports.
+- Sessions read the files from this checkout, so keep it on `master` and pulled. The first session started inside another repository asks once to allow these imports.
 - `scripts/check-bleed.sh` fails when `WAYS-OF-WORKING.md` names a repository from the index. It runs on every pull request; run it locally with `sh scripts/check-bleed.sh` in Git Bash.
 ## Chocolatey
 - Install Chocolatey by running the following command in Powershell: `Set-ExecutionPolicy Bypass -Scope Process -Force; iex ((New-Object System.Net.WebClient).DownloadString('https://chocolatey.org/install.ps1'))`

@@ -1,6 +1,6 @@
 # CLAUDE.md: home network
 
-The scripts that run Robert's home network: the Netgear R7800 router on OpenWrt and the Pi-hole. `README.md` in this folder is the operating manual: daily commands, setting it up from scratch, and the lessons from the first setup. Read it before changing anything here, and keep it in step with the scripts.
+The scripts that run a home network: a Netgear R7800 router on OpenWrt and a Pi-hole. They exist so that every device in the house is private and free of ads and trackers, without setting anything up on the device: all traffic leaves through NordVPN with a kill switch, so nothing gets out when the tunnel is down, and every DNS lookup goes through the Pi-hole, even from a device with its own DNS server set. `README.md` in this folder is the operating manual: daily commands, setting it up from scratch, and the lessons from the first setup. Read it before changing anything here, and keep it in step with the scripts.
 
 ## Layout
 

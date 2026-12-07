@@ -2,7 +2,7 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
-Robert's home repository: the ways of working that hold in every repository he works on, the index of the repositories he owns, and his personal setup (machine configuration, the home network, the server that runs his GitHub Actions runners). Apart from `github-runners/`, nothing here is built or installed by a tool: each file is copied or run by hand where it belongs. **The repository is public.**
+The home repository: the ways of working that hold in every repository, the index of those repositories, and the setup the work runs on (machine configuration, the home network, the server that runs the GitHub Actions runners). Its business case and the goal of each part are at the top of `README.md`: check every change against them. Apart from `github-runners/`, nothing here is built or installed by a tool: each file is copied or run by hand where it belongs. **The repository is public.**
 
 @WAYS-OF-WORKING.md
 @REPOSITORIES.md
@@ -17,8 +17,8 @@ Robert's home repository: the ways of working that hold in every repository he w
 
 | Path | What it is |
 |---|---|
-| `WAYS-OF-WORKING.md` | The generic rules and habits, loaded in every session through `C:\Users\Robert\Projects\CLAUDE.md` |
-| `REPOSITORIES.md` | The index of Robert's repositories |
+| `WAYS-OF-WORKING.md` | The generic rules and habits, loaded in every session through `../CLAUDE.md`, the `CLAUDE.md` of the folder that holds every clone |
+| `REPOSITORIES.md` | The index of the repositories the ways of working cover |
 | `scripts/check-bleed.sh` | The check that keeps repository names out of the generic files, run by `.github/workflows/bleed-check.yml` |
 | `Chocolatey.config` | Windows package list, installed with `choco install Chocolatey.config -y` |
 | `CmderConfig.xml` | Cmder (ConEmu) settings export, the old terminal setup |
