@@ -2,6 +2,12 @@
 
 How Robert works in every repository. Everything here holds for any project: it names no repository, product, host or account. A rule that is only true for one repository belongs in that repository's own CLAUDE.md, never here. `scripts/check-bleed.sh` enforces the names part.
 
+## Every repository has a business case
+
+- **Every repository writes down its business case**: who it is for, the problem it solves for them, and how it creates value (for an experiment: what it is meant to prove or teach). It sits at the top of the README, or in a document the CLAUDE.md names.
+- **Every change is aligned with it before the work starts.** Say what the change does for that user or that goal. A change that does not serve the business case gets challenged: say so and ask before building it.
+- **A missing or vague business case is the first thing to fix** in a repository, before the features that depend on it.
+
 ## Changes ship as Robert
 
 - **Never add Claude attribution of any kind, anywhere.** No `Co-Authored-By: Claude` trailer, no `Claude-Session:` line, no session URL, no "Generated with Claude Code" footer. This covers commit messages, PR titles and descriptions, PR and issue comments, and code comments. Robert is responsible for every change, so every change ships as him.
@@ -13,12 +19,19 @@ How Robert works in every repository. Everything here holds for any project: it 
   - **Never quietly remove or reword someone else's marker**, including one from a previous session. If a marker has to change, say so and ask first.
 - **FORBIDDEN: em dashes (U+2014), en dashes (U+2013), or any other dash used as punctuation.** Everywhere: source code, comments, string literals, commit messages, documentation, markdown, configuration and user-facing copy. Use a comma, a period, a colon, parentheses, or rewrite the sentence. The only acceptable dash is the hyphen-minus (`-`) in compound words, kebab-case identifiers, numeric ranges and CLI flags.
 
+## Talking with Robert
+
+- **Plain language, in the repository's own domain language.** Use the words the repository's glossary defines for things in its domain. Never use an internal label, status name or shorthand from the code, the docs or the tooling as if Robert knows it: when a decision hinges on such a term, say what it means in one sentence first, in terms of what happens for him ("a PR no longer fails when this breaks"). Prefer the consequence over the label, in questions and buttons most of all. Robert makes the decisions, often reading quickly or on another device, and cannot decide on a trade-off described in words he does not know.
+- **Full paths when naming a file to Robert.** Write the full absolute path (`C:\Users\Robert\.claude\settings.json`), never the `~\` or `~/` shorthand: full paths are unambiguous and clickable on Windows. This is about what you tell him; scripts and code use whatever form is right for them.
+
 ## Development workflow
 
 - **Start every feature, bug or issue in its own worktree under the repository's `.claude/worktrees/`**, branched off an up-to-date default branch. Never build new work in the primary checkout, and never create a worktree next to the repository (`git worktree add ../...`). Fetch first, then `git -C <repo> worktree add .claude/worktrees/<description> -b <type>/<description> origin/<default-branch>`, and switch into it with `EnterWorktree` and that `path` (with a `name` it would call the branch `worktree-<name>`, which breaks the branch rule below). Remove the worktree once the PR is merged.
 - **Branch names follow [Conventional Branch](https://conventionalbranch.org/):** `<type>/<description>`, lowercase and hyphen-separated. Types are `feat/`, `fix/`, `hotfix/`, `chore/`, `release/`. Open the description with the tracker reference when there is one (a lowercased ticket key, or `issue-<number>` on GitHub), then two to five words saying what the work does, not what it touches: `fix/issue-123-login-redirect-loop`, `chore/bump-node-24`.
 - **PR titles follow Conventional Commits**, like commit subjects: `feat(checkout): remember the delivery address`. Keep the ticket key out of the title; it goes in the body, where it links.
+- **Start from green.** Before new work in a fresh worktree, run the tests. Fix failures that were already there first, even unrelated ones, so a regression from the new work can be told apart from an old one.
 - **Always open a pull request, and open it early.** Never commit directly to the default branch. Push the branch and open a **draft PR as soon as the first commit exists**, so the work in progress is visible. The PR is the unit of review and merge.
+- **Finishing work means pushing it.** Commit, push the branch, and open the PR or update its description, without waiting to be asked. Never push to the default branch.
 - **Make meaningful commits throughout development**, in logical, self-contained steps. Each message states what changed and why, so the history reads as the story of the work.
 - **Commits and pull requests are always written in English**, whatever language a repository used before.
 - **Windows with PowerShell.** Use PowerShell for commands and examples whenever possible. Never split a command across lines with a continuation character (neither `\` nor `` ` ``): keep each command on one line, however long.
@@ -46,6 +59,8 @@ Keep documentation current as part of every task; it is never a follow-up step.
 ## Writing
 
 - **User-facing copy** (website content, descriptions, labels, taglines) is written in Robert's voice: Dutch, based in Japan, Engineering Manager, a bridge between culture and tech. Calm, confident, grounded. Direct and human, short sentences, no filler, no buzzwords or consultant-speak. Not corporate, not overly casual.
+- **Copy written during design work goes through the humanizer skill** before it is committed, and then gets the rules above (Robert's voice, no dashes).
+- **Translations follow the local culture, not the source text.** Each language uses the register, forms of address and conventions a native speaker would use in that setting, so it reads as written by someone local; a literal translation reads as machine-made and loses the reader's trust. Put the cultural notes behind the wording next to the translation, so the choices can be reviewed.
 - **Text meant to be pasted elsewhere is never hard-wrapped.** A PR description, an email, a ticket or a chat message keeps each paragraph on one line and lets the destination wrap it. Headings, list items and table rows keep their own lines.
 - **Tables are always markdown tables**: pipes and a header separator row, never ASCII art or columns aligned with spaces.
 
@@ -71,8 +86,11 @@ If a block of code feels like it needs a comment to explain what it does, extrac
 
 Misconfiguration, a missing prerequisite or a failed validation stops: a non-zero exit or an exception, with a message that says what to do. Never warn and carry on.
 
-### Pure domain and result objects
+### Domain-driven design
 
+- Model the domain with domain-driven design. Its language is the repository's glossary, and the code uses the same words.
+- Aggregates guard their own rules and are the only way their state changes. Bounded contexts talk through explicit contracts, never through each other's tables or internals.
+- This keeps the road open to an event-driven architecture once a system grows big enough to need one: a context that changes state only through its aggregates and only talks through contracts can start publishing events without a rewrite.
 - The domain holds business rules only. No I/O, no framework, and no infrastructure concerns such as persistence, queues, concurrency or background work: those belong in adapters.
 - Expected failures are values, not exceptions: return a `Result` or `Result<T>` (succeeded, failed, not found, unauthorized) and let the caller check it. Exceptions are for the unexpected.
 
@@ -80,6 +98,12 @@ Misconfiguration, a missing prerequisite or a failed validation stops: a non-zer
 
 - Every external dependency sits behind a port, an interface the domain or application owns; adapters implement it. Every interface has a short summary of what it models and how it is used.
 - Every port and every use case has tests. Prefer outside-in tests that run the use case against in-memory adapters, set up with fluent builders.
+
+### Testing
+
+- **End-to-end tests only for critical business flows**: two or three per feature or epic, named before the work starts, and at most 10 to 20 for a whole application, depending on its size. Everything else is a unit or integration test. A page, a language, a screen width, a layout or an animation is never a reason for an end-to-end test. Extend an existing flow before adding a new spec. A suite that grows past this makes every PR slow and flaky; the cost is the time the tests take, and a bigger machine is not the fix.
+- **Ask Robert before writing a new end-to-end test.** Name the flow and why it is critical, and wait for his yes.
+- **Check every UI change in a real browser, and only what it touches**: the rest of the app needs no walk. Scroll through and screenshot each section and form the change touches, at desktop and phone width, and try the real interactions: typing, an invalid value, saving. Reading the page text or a screenshot of the top of the page is not a check.
 
 ### Security first
 
