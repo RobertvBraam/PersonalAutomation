@@ -1,0 +1,39 @@
+# CLAUDE.md: home network
+
+The scripts that run a home network: a Netgear R7800 router on OpenWrt and a Pi-hole. They exist so that every device in the house is private and free of ads and trackers, without setting anything up on the device: all traffic leaves through NordVPN with a kill switch, so nothing gets out when the tunnel is down, and every DNS lookup goes through the Pi-hole, even from a device with its own DNS server set. `README.md` in this folder is the operating manual: daily commands, setting it up from scratch, and the lessons from the first setup. Read it before changing anything here, and keep it in step with the scripts.
+
+## Layout
+
+| Path | What it is |
+|---|---|
+| `router/` | OpenWrt scripts for the Netgear R7800 router |
+| `pihole/` | The `direct-sites` command for the Pi-hole, and its test |
+
+## Scripts
+
+The three router scripts run in order on a live router: `r7800-setup.sh` once on a fresh OpenWrt, then `r7800-extras.sh`, then `r7800-direct-sites.sh`. Each starts with `require_*` checks that refuse to run without the previous script's result (the setup also refuses to run twice; that needs a router reset). After the checks come the `configure_*` functions, then a flat list of calls at the bottom.
+
+- The `homenet` command is not a separate file: it is a quoted heredoc inside `install_homenet` in `r7800-extras.sh`, written to `/usr/bin/homenet`. Edit it there and rerun the extras script to install it.
+- The split tunnel spans both machines. `direct-sites` on the Pi-hole writes `misc.dnsmasq_lines` to forward the chosen domains to the router (found from the Pi's default route). The router's dnsmasq-full adds the answers to the fw4 set `vpn_bypass`. A MARK rule and an ip rule then route that set through table 100, out over DS-Lite instead of the VPN.
+- fw4 picks the nftables chain from a rule's `src` and `dest`, so `uci show` does not prove a rule works. Check the chain with `nft list chain inet fw4 <chain>`, the way `verify` in `r7800-direct-sites.sh` does.
+- `NORD_PRIVATE_KEY` in `r7800-setup.sh` stays blank. The key goes only into a copy outside the repository. The NordVPN server public keys in the scripts are public and fine to commit.
+
+Shells: the router runs BusyBox ash and the Pi runs Raspberry Pi OS, so the scripts are POSIX `sh` without bashisms. `.gitattributes` pins LF for `home-network/`, because `.gitconfig` sets `autocrlf = true` and BusyBox fails on CRLF. The router has `apk` (OpenWrt 25.12) and no SFTP server, so `scp` to it needs `-O`.
+
+## Commands
+
+Run these from the repository root.
+
+Test `direct-sites` (stubs `pihole-FTL`, `ip` and `id`, so it runs on Windows in Git Bash or WSL). It runs every check and names the ones that fail:
+
+```sh
+sh home-network/pihole/direct-sites-test.sh
+```
+
+Run a router script from PowerShell (it has no `<` redirect, hence `cmd /c`). These change the live network, so ask before running them:
+
+```powershell
+cmd /c "ssh root@192.168.0.1 sh -s < home-network\router\r7800-extras.sh"
+```
+
+There is no linter or build step beyond these.

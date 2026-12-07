@@ -24,13 +24,13 @@ So a merged change to `nixos/` deploys itself the next night, and the first jobs
 
 ## Daily use
 
-Add the server to `C:\Users\Robert\.ssh\config` once, with the address from `terraform -chdir=github-runners/terraform output -raw ipv4`:
+Add the server to `$HOME\.ssh\config` once, with the address from `terraform -chdir=github-runners/terraform output -raw ipv4`:
 
 ```
 Host github-runner
     HostName <address>
     User root
-    IdentityFile C:\Users\Robert\.ssh\hetzner_ed25519
+    IdentityFile ~/.ssh/hetzner_ed25519
     IdentitiesOnly yes
 ```
 
@@ -114,7 +114,7 @@ The apply creates whatever is missing: the server, the volume, or both. A server
 
 CX stock comes and goes per location. When the apply fails with `resource_unavailable` and no volume exists yet, try the others: `-var location=fsn1` or `-var location=hel1`, then set that location as the default in `main.tf`, because a later apply with another location replaces the server. Once the volume exists, the server has to come back in the volume's location.
 
-The admin key (`nixos/admin.pub`, the public half of `C:\Users\Robert\.ssh\hetzner_ed25519`) must already be uploaded to the Hetzner project. TableTab's Terraform uploads it as `signoz-admin-prod`; in an empty project, add it by hand under Security, SSH keys.
+The admin key (`nixos/admin.pub`, the public half of `$HOME\.ssh\hetzner_ed25519`) must already be uploaded to the Hetzner project. TableTab's Terraform uploads it as `signoz-admin-prod`; in an empty project, add it by hand under Security, SSH keys.
 
 ### 3. Install NixOS
 
@@ -123,21 +123,21 @@ The admin key (`nixos/admin.pub`, the public half of `C:\Users\Robert\.ssh\hetzn
 The installer gets a throwaway key, so the real one never enters a container that runs downloaded code. Replace `<address>` with the server's address in the second and third command:
 
 ```powershell
-ssh-keygen -q -t ed25519 -N '""' -f C:\Users\Robert\.ssh\runner-install-throwaway
+ssh-keygen -q -t ed25519 -N '""' -f $HOME\.ssh\runner-install-throwaway
 ```
 
 ```powershell
-cmd /c "ssh -i C:\Users\Robert\.ssh\hetzner_ed25519 root@<address> tee -a /root/.ssh/authorized_keys < C:\Users\Robert\.ssh\runner-install-throwaway.pub"
+cmd /c "ssh -i $HOME\.ssh\hetzner_ed25519 root@<address> tee -a /root/.ssh/authorized_keys < $HOME\.ssh\runner-install-throwaway.pub"
 ```
 
 ```powershell
-docker run --rm -e "NIX_CONFIG=experimental-features = nix-command flakes" -v "${PWD}\github-runners\nixos:/flake" -v "C:\Users\Robert\.ssh\runner-install-throwaway:/key:ro" nixos/nix sh -c "install -m 600 /key /root/key && nix run github:nix-community/nixos-anywhere/1.13.0 -- --flake /flake#github-runner --build-on remote -i /root/key root@<address>"
+docker run --rm -e "NIX_CONFIG=experimental-features = nix-command flakes" -v "${PWD}\github-runners\nixos:/flake" -v "${HOME}\.ssh\runner-install-throwaway:/key:ro" nixos/nix sh -c "install -m 600 /key /root/key && nix run github:nix-community/nixos-anywhere/1.13.0 -- --flake /flake#github-runner --build-on remote -i /root/key root@<address>"
 ```
 
 After about ten minutes the server reboots into NixOS with a new host key, and only the admin key gets in. Delete the throwaway key and add the `Host github-runner` entry from "Daily use":
 
 ```powershell
-Remove-Item C:\Users\Robert\.ssh\runner-install-throwaway, C:\Users\Robert\.ssh\runner-install-throwaway.pub
+Remove-Item $HOME\.ssh\runner-install-throwaway, $HOME\.ssh\runner-install-throwaway.pub
 ```
 
 ### 4. Give it the GitHub token
