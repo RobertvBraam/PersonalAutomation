@@ -1,26 +1,18 @@
 # Repositories
 
-The repositories the ways of working cover, one line each: what each one is for. Before working in one, read its own `CLAUDE.md`. Every repository is cloned next to this one, into a folder with its own name: from the folder that holds them, `git clone https://github.com/RobertvBraam/<name>`.
+The index of repositories is built on each computer and never committed. Which repositories are cloned differs per computer, and a public list says more than anyone needs to see. The index lives as `INDEX.md` in the folder that holds every clone (the parent of the home repository), and that folder's `CLAUDE.md` loads it next to the ways of working.
 
-## Active
+## When to build it
 
-- **PersonalAutomation**: this home repository: the ways of working, this index, machine setup, the home network scripts and the GitHub Actions runner server.
-- **table-tab**: TableTab, a restaurant menu scanning and group ordering app, with its marketing website.
-- **my-mechenical-me-website**: MyMechenicalMe, a personal portfolio website.
-- **my-mechenical-me-obsidian**: Obsidian notes for MyMechenicalMe (no README).
-- **zero-inbox-tester**: Nullbox, a small ticketing system (Rust API and React app).
-- **markdown2docs**: fork of an in-browser markdown to .docx, .html and .pdf converter; changes go upstream as pull requests.
-- **Hackathon-Organisation-Technology**: HOT, a hackathon judging app, moved into the hackathon's organizer repository; archive it once that move is merged.
+- `INDEX.md` is missing, or a clone in the folder is not in it.
+- A repository was cloned, removed or archived, or its purpose changed.
+- Someone asks for a fresh one.
 
-## Older, not worked on
+## How to build it
 
-- **CSharpForTesters**: a small project that teaches testers advanced C# features.
-- **GakuApp**: a school management system for Japanese schools.
-- **PokemonQgo**: a PixiJS and TypeScript game experiment.
-- **car-website-checker**: checks whether the cars in a CSV list are sold.
-- **van-braam-houckgeest-foundation**: repository for the Van Braam Houckgeest foundation (no README).
-- **EightknotFrontend**: the app of Eight Knot Climbing, for planning climbing trips and finding partners.
-- **EightknotBackend**: the backend of Eight Knot Climbing.
-- **SustainableVendingMachine**: a vending machine coding exercise.
-- **Design.Patterns**: design patterns tried out on a car factory domain.
-- **RoverApplication**: a 2D pathfinding experiment.
+1. Find the repositories: every folder directly inside the folder that holds the clones and has a `.git`. Skip everything else.
+2. For each one, read the opening of its `README.md` and `CLAUDE.md`, its business case when it has one, and get its remote with `git -C <folder> remote get-url origin`. Read no further: the index needs one sentence, not the details.
+3. Write one line per repository, in alphabetical order: `- **<folder>**: <what it is for, in one sentence>. <owner>/<name>`. Say what it is for, not how it is built. Add "(no README)" or "(no CLAUDE.md)" when one is missing, so a session knows to suggest `/init` there.
+4. Write the whole file in one go, replacing the old one. It starts with `# Index` and the date it was built.
+
+The index only says what each repository is for. Before working in one, read its own `CLAUDE.md`: everything else lives there.

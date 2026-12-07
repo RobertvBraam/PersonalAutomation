@@ -46,7 +46,7 @@ Sessions start in the folder that holds every clone, the parent of the home repo
 - **Facts about a repository go into that repository** (its CLAUDE.md, README or docs), in the same PR as the change. Never into memory, and never into the home repository.
 - **Memory is personal and holds only how the engineer likes to work.** It stays on the computer it was written on: nothing from memory is copied into a repository. A memory that should become a rule here is proposed as a rewritten rule in a PR, and the engineer decides.
 - **A repository without a `CLAUDE.md`:** suggest running `/init` in it first, rather than improvising its details from somewhere else.
-- **A new repository** gets a `README.md` and a `CLAUDE.md` before the work counts as done, and a line in `REPOSITORIES.md`.
+- **A new repository** gets a `README.md` and a `CLAUDE.md` before the work counts as done, and a line in the local index, built as `REPOSITORIES.md` describes.
 
 ## Documentation
 
