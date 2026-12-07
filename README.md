@@ -1,4 +1,15 @@
 # PersonalAutomation
+## Home repository
+This is the home repository: the ways of working for every repository Robert works on, and an index of the repositories he owns.
+- `WAYS-OF-WORKING.md` holds the rules and habits that hold in every repository. Nothing in it names a repository: what is true of one repository lives in that repository.
+- `REPOSITORIES.md` has one line per repository: what it is for, where it is cloned, where to clone it from.
+- Sessions start in `C:\Users\Robert\Projects`, the folder that holds every clone, and read both files through that folder's `CLAUDE.md`. That file is in no repository. On a new computer, create it with these two lines:
+  ```
+  @PersonalAutomation/WAYS-OF-WORKING.md
+  @PersonalAutomation/REPOSITORIES.md
+  ```
+- Sessions read the files from the checkout at `C:\Users\Robert\Projects\PersonalAutomation`, so keep that checkout on `master` and pulled. The first session started inside another repository asks once to allow these imports.
+- `scripts/check-bleed.sh` fails when `WAYS-OF-WORKING.md` names a repository from the index. It runs on every pull request; run it locally with `sh scripts/check-bleed.sh` in Git Bash.
 ## Chocolatey
 - Install Chocolatey by running the following command in Powershell: `Set-ExecutionPolicy Bypass -Scope Process -Force; iex ((New-Object System.Net.WebClient).DownloadString('https://chocolatey.org/install.ps1'))`
 - Download the `Chocolatey.config` file
