@@ -1,24 +1,28 @@
 #!/bin/sh
-# Fails when a generic file names a repository from REPOSITORIES.md, or one of the product names below.
+# Fails when a generic file names a repository of this repository's owner on GitHub, or one of the product names below.
 # TODO: matches names only. A rule that is specific to one repository but written without its name passes; review of every change to the generic files is the guard for that.
+# TODO: in CI the token sees only public repositories, so private repository names are caught by a local run signed in with gh, and the active ones by the product names below. A read-only token for the private repositories, stored as a secret, would close that gap.
 set -eu
 
 cd "$(dirname "$0")/.."
 
-generic_files='WAYS-OF-WORKING.md .claude/agents .claude/skills'
+generic_files='WAYS-OF-WORKING.md REPOSITORIES.md .claude/agents .claude/skills'
 product_names='tabletab
-mymechenicalme
-nullbox'
+table-tab
+mechenical
+nullbox
+zero-inbox'
 
 fail() {
   echo "$1" >&2
   exit 1
 }
 
-[ -f REPOSITORIES.md ] || fail "REPOSITORIES.md is missing: run this from a checkout of the home repository."
+command -v gh >/dev/null || fail "gh is missing: install the GitHub CLI and run gh auth login."
+home=$(gh repo view --json owner,name --jq '.owner.login + "/" + .name') || fail "gh cannot read this repository: run gh auth login, or set GH_TOKEN in CI."
 
-names=$(tr -d '\r' < REPOSITORIES.md | sed -n 's/^- \*\*\([^*]*\)\*\*.*/\1/p' | grep -vx 'PersonalAutomation' || true)
-[ -n "$names" ] || fail "No repository names found in REPOSITORIES.md: each entry must start with '- **name**'."
+names=$(gh repo list "${home%/*}" --no-archived --limit 1000 --json name --jq '.[].name' | grep -vx "${home#*/}" || true)
+[ -n "$names" ] || fail "gh listed no other repositories of ${home%/*}: check that its token can read them."
 
 patterns=$(printf '%s\n%s\n' "$names" "$product_names")
 
