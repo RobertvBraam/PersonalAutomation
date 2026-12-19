@@ -9,7 +9,6 @@ It is for the engineer who owns these repositories, and for anyone, human or ass
 | `WAYS-OF-WORKING.md` | The practices that proved themselves in one repository hold in all of them, and a new project has them from its first commit. Every change ships under the name of the engineer who is responsible for it. |
 | `REPOSITORIES.md` | Any session, on any computer, knows which repositories exist and what each one is for, without opening them all. |
 | `plugins/dev-loop/` | The agents that build software (developer, reviewer, designer, architect, auditor) play the same roles, by the same practices, in every repository, and a new project has them from its first Issue. |
-| `scripts/check-bleed.sh` | What is true of one repository stays in that repository: its names, its domain and its decisions never reach another one through the shared rules. |
 | Machine setup (`Chocolatey.config`, `.wezterm.lua`, `aliases`, `.gitconfig`) | A new Windows computer is ready for work by installing from these files, not by remembering what the last one had. |
 | `home-network/` | Every device in the house is private and free of ads and trackers, without setting anything up on the device. |
 | `github-runners/` | CI runs at any hour without a laptop that has to stay awake, on a server that starts clean every night. |
@@ -23,7 +22,6 @@ It is for the engineer who owns these repositories, and for anyone, human or ass
   ```
 - Sessions read the files from this checkout, so keep it on `master` and pulled. The first session started inside another repository asks once to allow these imports.
 - `plugins/dev-loop/` is a Claude Code plugin with the agent roles and the dev loop, published from this repository as the `personal-automation` marketplace. Its [README](plugins/dev-loop/README.md) says how a repository turns it on and what the repository writes in its profile, `docs/agents/dev-loop.md`.
-- `scripts/check-bleed.sh` fails when `WAYS-OF-WORKING.md` or the plugin names a repository from the index. It runs on every pull request; run it locally with `sh scripts/check-bleed.sh` in Git Bash.
 ## Chocolatey
 - Install Chocolatey by running the following command in Powershell: `Set-ExecutionPolicy Bypass -Scope Process -Force; iex ((New-Object System.Net.WebClient).DownloadString('https://chocolatey.org/install.ps1'))`
 - Download the `Chocolatey.config` file
