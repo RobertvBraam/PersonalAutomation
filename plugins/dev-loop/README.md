@@ -10,7 +10,7 @@ The roles that build software in every repository, and the skills that run them.
 | `agents/reviewer.md` | `dev-loop:reviewer` | Re-runs the Acceptance Check, tries the change in the running application, gives the Verdict |
 | `agents/designer.md` | `dev-loop:designer` | Design Briefs, consults, Advice, after-merge checks and a weekly look: what a user sees and reads |
 | `agents/architect.md` | `dev-loop:architect` | Technical Briefs, consults, Advice, after-merge checks and a weekly look: code structure, tests, architecture |
-| `agents/auditor.md` | `dev-loop:auditor` | The weekly Audit of the loop, its gates and the people in it |
+| `agents/auditor.md` | `dev-loop:auditor` | The weekly Audit of the loop, its checks and the people in it |
 | `skills/run/` | `/dev-loop:run` | One Dev Loop run, as the Orchestrator. `CONTEXT.md` beside it is the loop's glossary |
 | `skills/daily-run/` | `/dev-loop:daily-run` | The daily jobs of the Designer, the Architect and the Auditor |
 | `scripts/gh-all.sh` | | Reads a GitHub list page by page, where `gh api --paginate` breaks in cloud sessions |
@@ -66,27 +66,21 @@ The Autonomy Level (`skills/run/SKILL.md`, "Autonomy Level" in the dev-loop plug
 | Set up a cloud session (commit author, toolchain, packages) | |
 | Install in a fresh worktree | |
 | Verify a change (every check the diff needs) | |
-| Unit tests of one area | |
-| One end-to-end spec | |
-| Run the application on given ports, and its health checks | |
-| Claim an Issue (optional: prints the run's ports) | |
+| Run one test, or the unit tests of one area | |
+| Run the application, and its health check | |
+| Claim an Issue (optional) | |
 | Mutation check on the changed lines (optional) | |
-| Screenshots of a state (optional) | |
 | Upload Evidence and print its URL (optional) | |
-| Check a PR out and try it (optional) | |
-| List stalled claims (optional) | |
 | Weekly scorecard (optional) | |
-| Send loop telemetry (optional) | |
 | Local telemetry collector, and how to query it (optional) | |
 
 ## Areas
 
 - UI paths: `<paths that render what a user sees>`
-- Design tokens and components: `<paths>`, documented in `<where a new token is described>`
-- Viewports and themes: `<for example 390x844, light and dark>`
-- Languages: `<the catalogues the copy lives in>`
-- Browser for the Reviewer: `<the MCP server, and a second one for a flow with two users>`
-- Stubs for paid or external services: `<how to stub each>`
+- Design tokens and components: `<paths>`, and where a new token is documented
+- Viewports and themes: `<the screen sizes and themes to check>`
+- Languages: `<where the copy lives>`
+- Browser tool for trying a change: `<which one>`
 - End-to-end flows: `<where the specs live>`
 
 ## The loop's own rules
@@ -95,9 +89,9 @@ The files a human merges at every Autonomy Level: this profile, `.claude/**`, `.
 
 ## Checks per role (optional)
 
-| Check | Role | When | Line it adds to Advice |
-|---|---|---|---|
-| `<command>` | Designer or Architect | Advice, after-merge, weekly | `<Line:>` |
+| Check | Role | When |
+|---|---|---|
+| `<command>` | Designer or Architect | Advice, after-merge or weekly |
 ````
 
 ## Changing a role
