@@ -1,6 +1,6 @@
 # Ways of working
 
-How work is done in every repository. "The engineer" below is the person who owns the work: they make the decisions, and every change ships under their name. Everything here holds for any project: it names no repository, product, host or account. A rule that is only true for one repository belongs in that repository's own CLAUDE.md, never here. `scripts/check-bleed.sh` enforces the names part.
+How work is done in every repository. "The engineer" below is the person who owns the work: they make the decisions, and every change ships under their name. Everything here holds for any project: it names no repository, product, host or account. A rule that is only true for one repository belongs in that repository's own CLAUDE.md, never here.
 
 ## Every repository has a business case
 

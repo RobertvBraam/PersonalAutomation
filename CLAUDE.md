@@ -9,7 +9,7 @@ The home repository: the ways of working that hold in every repository, the inde
 
 ## What belongs here
 
-- `WAYS-OF-WORKING.md` holds only what is true for every repository. Anything true of one repository goes into that repository; `scripts/check-bleed.sh` fails when a generic file names one of them (CI runs it on every PR).
+- `WAYS-OF-WORKING.md` holds only what is true for every repository. Anything true of one repository goes into that repository, and no generic file names one.
 - `REPOSITORIES.md` is the index: one line per repository, never more. The detail lives in each repository's own CLAUDE.md.
 - `plugins/dev-loop/` holds the roles, which are the same in every repository. Like `WAYS-OF-WORKING.md` it names no repository: a command, path or person a role needs comes from the repository's profile (`docs/agents/dev-loop.md`), never from the plugin. Bump the plugin's `version` with every change, so installed copies update.
 - Nothing personal from memory or private notes is committed here.
@@ -20,7 +20,6 @@ The home repository: the ways of working that hold in every repository, the inde
 |---|---|
 | `WAYS-OF-WORKING.md` | The generic rules and habits, loaded in every session through `../CLAUDE.md`, the `CLAUDE.md` of the folder that holds every clone |
 | `REPOSITORIES.md` | The index of the repositories the ways of working cover |
-| `scripts/check-bleed.sh` | The check that keeps repository names out of the generic files (`WAYS-OF-WORKING.md` and `plugins/`), run by `.github/workflows/bleed-check.yml` |
 | `.claude-plugin/marketplace.json`, `plugins/dev-loop/` | This repository as a plugin marketplace, and its one plugin: the agent roles and the dev loop every repository uses. Its `README.md` says how a repository adopts it and what its profile holds |
 | `Chocolatey.config` | Windows package list, installed with `choco install Chocolatey.config -y` |
 | `CmderConfig.xml` | Cmder (ConEmu) settings export, the old terminal setup |
@@ -33,12 +32,6 @@ The home repository: the ways of working that hold in every repository, the inde
 `home-network/` and `github-runners/` each have a `CLAUDE.md` (how the area works and its commands) and a `README.md` (the operating manual). Read both before changing an area, and keep them in step with the files.
 
 ## Commands
-
-Check that the generic files name no repository (Git Bash or WSL on Windows):
-
-```sh
-sh scripts/check-bleed.sh
-```
 
 The commands for the network scripts and the runner server are in their own `CLAUDE.md`.
 
