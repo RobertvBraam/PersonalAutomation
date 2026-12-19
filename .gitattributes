@@ -1,5 +1,4 @@
 home-network/router/* text eol=lf
 home-network/pihole/* text eol=lf
 github-runners/** text eol=lf
-scripts/** text eol=lf
 plugins/**/*.sh text eol=lf
