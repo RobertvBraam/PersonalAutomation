@@ -1,0 +1,14 @@
+{
+  "name": "personal-automation",
+  "owner": {
+    "name": "RobertvBraam"
+  },
+  "description": "Agent roles and the dev loop, shared by every repository.",
+  "plugins": [
+    {
+      "name": "dev-loop",
+      "source": "./plugins/dev-loop",
+      "description": "The Dev Loop's roles (developer, reviewer, designer, architect, auditor) and the skills that run them."
+    }
+  ]
+}
