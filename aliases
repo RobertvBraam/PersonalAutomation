@@ -9,7 +9,7 @@
 
 ; ----- Personal -----
 ..=cd ..
-proj=cd C:\Users\robert\Projects
+proj=cd %USERPROFILE%\Projects
 ps=powershell.exe -noexit -file $*
 sln=powershell -command "Get-ChildItem *.sln -r | % { start $_ }"
 codef=code -n .
@@ -23,7 +23,7 @@ cinstv=cinst $1 -m --version=$2
 
 # ============================================================================
 # Git Aliases
-# For ~/.gitconfig — paste under [alias] section
+# For ~/.gitconfig: paste under [alias] section
 # ============================================================================
 #
 # [alias]
@@ -55,7 +55,7 @@ cinstv=cinst $1 -m --version=$2
 # For $PROFILE (Microsoft.PowerShell_profile.ps1)
 # ============================================================================
 #
-# function proj   { Set-Location C:\Users\robert\Projects }
+# function proj   { Set-Location $HOME\Projects }
 # function codef  { code -n . }
 # function sln    { Get-ChildItem *.sln -Recurse | ForEach-Object { Start-Process $_ } }
 # Set-Alias ..    { Set-Location .. }   # or: function .. { Set-Location .. }

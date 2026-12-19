@@ -172,7 +172,7 @@
 				<line data="#Personal"/>
 				<line data="set PATH=%ConEmuBaseDir%\Scripts;%PATH%"/>
 				<line data="alias ..=cd .."/>
-				<line data="alias proj=cd C:\Users\robert\Projects"/>
+				<line data="alias proj=cd %USERPROFILE%\Projects"/>
 				<line data="alias ps=powershell.exe -noexit -file $*"/>
 				<line data='alias sln=powershell -command "Get-ChildItem *.sln -r |  % { start $_ }"'/>
 				<line data="alias codef = code -n ."/>

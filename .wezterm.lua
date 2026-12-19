@@ -1,7 +1,7 @@
 -- WezTerm Configuration
--- Migrated from Cmder (ConEmu) — CmderConfig.xml
--- Place at: C:\Users\Robert\.wezterm.lua
---   or at:  C:\Users\Robert\.config\wezterm\wezterm.lua
+-- Migrated from Cmder (ConEmu): CmderConfig.xml
+-- Place at: %USERPROFILE%\.wezterm.lua
+--   or at:  %USERPROFILE%\.config\wezterm\wezterm.lua
 
 local wezterm = require 'wezterm'
 local config = wezterm.config_builder()
@@ -10,10 +10,10 @@ local config = wezterm.config_builder()
 -- Appearance
 -- =============================================================================
 
--- Monokai theme — matches the Cmder color palette exactly
+-- Monokai theme, matching the Cmder color palette exactly
 config.color_scheme = 'Monokai (terminal.sexy)'
 
--- Font — Consolas 16pt (from Cmder)
+-- Font: Consolas 16pt (from Cmder)
 config.font = wezterm.font('Consolas')
 config.font_size = 16.0
 
@@ -125,7 +125,7 @@ config.keys = {
 -- =============================================================================
 
 -- Shift+LeftClick drag: extend/start selection (standard Windows terminal behaviour)
--- This is the default in WezTerm — listed here for documentation.
+-- This is the default in WezTerm, listed here for documentation.
 -- Left click drag          → select text
 -- Shift + left click       → extend selection
 -- Double-click             → select word
@@ -140,6 +140,6 @@ config.keys = {
 config.audible_bell = 'Disabled'
 
 -- True colour support (TrueColorerSupport=01 in Cmder)
--- WezTerm supports true colour by default — no config needed.
+-- WezTerm supports true colour by default, so no config is needed.
 
 return config
