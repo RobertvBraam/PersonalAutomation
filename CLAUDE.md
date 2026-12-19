@@ -25,7 +25,7 @@ The home repository: the ways of working that hold in every repository, the inde
 | `CmderConfig.xml` | Cmder (ConEmu) settings export, the old terminal setup |
 | `.wezterm.lua`, `aliases` | The move from Cmder: a WezTerm config, and the aliases as Cmder, Git and PowerShell versions |
 | `.gitconfig` | Personal Git config. The email is the placeholder `%SECRET%`; keep it that way |
-| `claude/settings.json` | Claude Code plugin setup (extra marketplaces, plugins enabled everywhere) and an empty `OPENAI_API_KEY`, which stops Impeccable from making paid pictures. Copied to `C:\Users\Robert\.claude\settings.json` on a new computer. Only these entries: the live settings hold more that does not belong in a public repo |
+| `claude/settings.json` | Claude Code plugin setup (extra marketplaces, plugins enabled everywhere) and an empty `OPENAI_API_KEY`, which stops Impeccable from making paid pictures. Copied to `$env:USERPROFILE\.claude\settings.json` on a new computer. Only these entries: the live settings hold more that does not belong in a public repo |
 | `sql/` | One-off SQL Server queries |
 | `home-network/` | OpenWrt scripts for the Netgear R7800 router, and the `direct-sites` command for the Pi-hole. Its `CLAUDE.md` holds the detail |
 | `github-runners/` | Terraform and the NixOS system of the Hetzner Cloud server the GitHub Actions runners live on. Its `CLAUDE.md` holds the detail |

@@ -36,10 +36,10 @@ The `CmderConfig.xml` file can be imported into the Cmder application and contai
 - Chocolatey aliases
 - Some other handy personal aliases
 ## Claude Code
-`claude/settings.json` holds the Claude Code plugin setup: the extra plugin marketplaces (ponytail, impeccable) and the plugins enabled everywhere (ponytail, mattpocock-skills).
-- On a new computer, copy it into place before the first start: `New-Item -ItemType Directory -Force C:\Users\Robert\.claude; Copy-Item claude\settings.json C:\Users\Robert\.claude\settings.json`
+`claude/settings.json` holds the Claude Code plugin setup: the extra plugin marketplaces (ponytail, impeccable, humanizer) and the plugins enabled everywhere (ponytail, mattpocock-skills, humanizer).
+- On a new computer, copy it into place before the first start: `New-Item -ItemType Directory -Force $env:USERPROFILE\.claude; Copy-Item claude\settings.json $env:USERPROFILE\.claude\settings.json`
 - On a computer that already has settings, merge the `env`, `extraKnownMarketplaces` and `enabledPlugins` keys by hand instead. A copy replaces the whole file.
-- Impeccable is registered here but enabled per repository, in that repository's own `.claude/settings.json` (my-mechenical-me-website, and table-tab next). A clone of such a repository offers to install it when the folder is trusted.
+- Impeccable is registered here but enabled per repository, in that repository's own `.claude/settings.json`. A clone of such a repository offers to install it when the folder is trusted.
 - The file does not follow the live settings by itself. After adding a plugin with `/plugin`, add it here too.
 ### Impeccable: costs and pictures
 - **The design check** after each edit is a local program with fixed rules: no AI, no API cost. It takes about 0.3 seconds per file (1.9 seconds for a 61-file website).
