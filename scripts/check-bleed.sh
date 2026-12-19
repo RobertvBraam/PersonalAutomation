@@ -6,7 +6,7 @@ set -eu
 
 cd "$(dirname "$0")/.."
 
-generic_files='WAYS-OF-WORKING.md REPOSITORIES.md .claude/agents .claude/skills'
+generic_files='WAYS-OF-WORKING.md REPOSITORIES.md plugins'
 product_names='tabletab
 table-tab
 mechenical

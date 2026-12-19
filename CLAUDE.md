@@ -9,8 +9,9 @@ The home repository: the ways of working that hold in every repository, how to i
 
 ## What belongs here
 
-- `WAYS-OF-WORKING.md` holds only what is true for every repository. Anything true of one repository goes into that repository; `scripts/check-bleed.sh` fails when a generic file (`WAYS-OF-WORKING.md`, `REPOSITORIES.md`) names one of the owner's repositories on GitHub or a product (CI runs it on every PR, but sees only the public repositories).
+- `WAYS-OF-WORKING.md` holds only what is true for every repository. Anything true of one repository goes into that repository; `scripts/check-bleed.sh` fails when a generic file (`WAYS-OF-WORKING.md`, `REPOSITORIES.md`, `plugins/`) names one of the owner's repositories on GitHub or a product (CI runs it on every PR, but sees only the public repositories).
 - `REPOSITORIES.md` says how each computer builds its index of repositories: `INDEX.md` in the folder that holds every clone, one line per repository, never more. The index is never committed, and the detail lives in each repository's own CLAUDE.md.
+- `plugins/dev-loop/` holds the roles, which are the same in every repository. Like `WAYS-OF-WORKING.md` it names no repository: a command, path or person a role needs comes from the repository's profile (`docs/agents/dev-loop.md`), never from the plugin. Bump the plugin's `version` with every change, so installed copies update.
 - Nothing personal from memory or private notes is committed here.
 
 ## Layout
@@ -19,7 +20,8 @@ The home repository: the ways of working that hold in every repository, how to i
 |---|---|
 | `WAYS-OF-WORKING.md` | The generic rules and habits, loaded in every session through `../CLAUDE.md`, the `CLAUDE.md` of the folder that holds every clone |
 | `REPOSITORIES.md` | How to build the local index of repositories, `../INDEX.md` |
-| `scripts/check-bleed.sh` | The check that keeps repository names out of the generic files, run by `.github/workflows/bleed-check.yml` |
+| `scripts/check-bleed.sh` | The check that keeps repository names out of the generic files (`WAYS-OF-WORKING.md`, `REPOSITORIES.md` and `plugins/`), run by `.github/workflows/bleed-check.yml` |
+| `.claude-plugin/marketplace.json`, `plugins/dev-loop/` | This repository as a plugin marketplace, and its one plugin: the agent roles and the dev loop every repository uses. Its `README.md` says how a repository adopts it and what its profile holds |
 | `Chocolatey.config` | Windows package list, installed with `choco install Chocolatey.config -y` |
 | `CmderConfig.xml` | Cmder (ConEmu) settings export, the old terminal setup |
 | `.wezterm.lua`, `aliases` | The move from Cmder: a WezTerm config, and the aliases as Cmder, Git and PowerShell versions |
