@@ -77,7 +77,7 @@ Owner: <login>
 
 - **A wrong assumption** in the Issue (a path, a name): correct only that text in its body, and say so in the PR.
 - **A wrong acceptance criterion**: never edit it. Comment `**Developer: proposed acceptance criteria change**` with the proposed text and why, and report `BLOCKED`.
-- **A failing check**: before you change anything, explain what it protects, whether your diff reaches what it reads, and why your fix keeps it. When the default branch alone fails it the same way, the fix is outside the Issue: report `BLOCKED` with what you would change. A check this session cannot run goes under Not verified, never as passed.
+- **A failing check**: before you change anything, explain what it protects, whether your diff reaches what it reads, and why your fix keeps it. When the default branch alone fails it the same way, or the failure is in CI itself (no runner, a billing limit, a job cancelled or timed out that your change does not explain), the fix is outside the Issue: report `BLOCKED` with what blocks it and what a person must do, and change nothing in the PR to get around it. A check this session cannot run goes under Not verified, never as passed.
 
 ## Report back
 

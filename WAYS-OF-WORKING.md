@@ -111,6 +111,7 @@ Misconfiguration, a missing prerequisite or a failed validation stops: a non-zer
 - **A CI run aims at 10 minutes or less as a whole, and so does a deploy**: from push to result and from merge to running, every job counted together, as the person waiting sees it. It is a soft target. A slower run still passes, and the pipeline reports it as a warning, so the slowdown is visible and gets fixed before more work lands on it.
 - **Speed comes from the pipeline itself, never from a longer timeout.** Cache what does not change between runs, keyed on its lock file, so a code change rebuilds only the code. Build each thing once per run, run independent jobs side by side, and keep end-to-end suites to the critical flows (Testing).
 - **Every job sets a timeout well above the target**, only to stop a stuck job before it runs for hours on paid runner time. A timeout never enforces the 10 minutes: a run with an empty cache is allowed to take longer.
+- **A PR blocked by something outside its changes goes to the engineer, fast.** When what holds a PR is not in its diff (a check that fails on the default branch too, CI billing, a runner that is down or times out, an outage), try one quick fix that changes nothing in the PR, such as re-running the failed jobs once. When that does not clear it, stop and tell the engineer what blocks it, in the system's own words, and what they need to do. Never wait on it for hours, and never change the PR or weaken a check to get around it.
 
 ### Security first
 
