@@ -1,5 +1,5 @@
 {
-  description = "NixOS host for the TableTab GitHub Actions runners";
+  description = "NixOS host for the GitHub Actions runners";
 
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-26.05";
