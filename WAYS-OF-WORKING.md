@@ -108,9 +108,9 @@ Misconfiguration, a missing prerequisite or a failed validation stops: a non-zer
 
 ### Fast pipelines
 
-- **A CI run takes at most 10 minutes as a whole, and so does a deploy**: from push to result and from merge to running, every job counted together, as the person waiting sees it. A slower pipeline is a defect and gets fixed like a failing test, before more work lands on it.
+- **A CI run aims at 10 minutes or less as a whole, and so does a deploy**: from push to result and from merge to running, every job counted together, as the person waiting sees it. It is a soft target. A slower run still passes, and the pipeline reports it as a warning, so the slowdown is visible and gets fixed before more work lands on it.
 - **Speed comes from the pipeline itself, never from a longer timeout.** Cache what does not change between runs, keyed on its lock file, so a code change rebuilds only the code. Build each thing once per run, run independent jobs side by side, and keep end-to-end suites to the critical flows (Testing).
-- **Every job sets a timeout**, so a stuck job stops within minutes instead of running for hours on paid runner time.
+- **Every job sets a timeout well above the target**, only to stop a stuck job before it runs for hours on paid runner time. A timeout never enforces the 10 minutes: a run with an empty cache is allowed to take longer.
 
 ### Security first
 
