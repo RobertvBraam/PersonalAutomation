@@ -106,6 +106,12 @@ Misconfiguration, a missing prerequisite or a failed validation stops: a non-zer
 - **Ask the engineer before writing a new end-to-end test.** Name the flow and why it is critical, and wait for their yes.
 - **Check every UI change in a real browser, and only what it touches**: the rest of the app needs no walk. Scroll through and screenshot each section and form the change touches, at desktop and phone width, and try the real interactions: typing, an invalid value, saving. Reading the page text or a screenshot of the top of the page is not a check.
 
+### Fast pipelines
+
+- **A CI run takes at most 10 minutes as a whole, and so does a deploy**: from push to result and from merge to running, every job counted together, as the person waiting sees it. A slower pipeline is a defect and gets fixed like a failing test, before more work lands on it.
+- **Speed comes from the pipeline itself, never from a longer timeout.** Cache what does not change between runs, keyed on its lock file, so a code change rebuilds only the code. Build each thing once per run, run independent jobs side by side, and keep end-to-end suites to the critical flows (Testing).
+- **Every job sets a timeout**, so a stuck job stops within minutes instead of running for hours on paid runner time.
+
 ### Security first
 
 - Secrets never go into a repository, a log line or a URL. They come from the environment or a secret store.
