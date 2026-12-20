@@ -79,6 +79,10 @@ Owner: <login>
 - **A wrong acceptance criterion**: never edit it. Comment `**Developer: proposed acceptance criteria change**` with the proposed text and why, and report `BLOCKED`.
 - **A failing check**: before you change anything, explain what it protects, whether your diff reaches what it reads, and why your fix keeps it. When the default branch alone fails it the same way, or the failure is in CI itself (no runner, a billing limit, a job cancelled or timed out that your change does not explain), the fix is outside the Issue: report `BLOCKED` with what blocks it and what a person must do, and change nothing in the PR to get around it. A check this session cannot run goes under Not verified, never as passed.
 
+## A fix for a blocker
+
+When the Orchestrator launches you to fix what blocks another PR, you have at most 10 minutes. Work on the `fix/` branch it gives you, off the default branch, and touch nothing in the blocked PR. Make the smallest change that removes the cause, verify it, and open a draft PR whose body names the blocked PR and quotes the failure. When no small change fixes it in time, push nothing and report `BLOCKED` with what you found.
+
 ## Report back
 
 End with the PR, branch and head SHA, the follow-up Issue if you filed one, what you did, each `TODO: ` you added, and every action that was refused (in the refusal's own words). Instead, end with `NEEDS_DESIGN` or `NEEDS_ARCHITECTURE` to consult, or `BLOCKED: <reason>` when you cannot produce a verified change (verification failing after 3 attempts, unclear scope, a wrong criterion), listing each acceptance criterion as done or open. Never push unverified work. Last line: `DURATION: <seconds>`.

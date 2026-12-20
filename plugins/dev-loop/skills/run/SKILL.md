@@ -98,15 +98,17 @@ At most **4 Iterations per run**, counted as `K` from 1. In a cloud session run 
 ## Step 5: Green, then merge or hand over
 
 1. On a merge conflict, have the Developer merge the default branch in (never a rebase or force push) and verify again.
-2. Wait for every check on the head to finish, reading the head again before each look: any role's push moves it. A check that has not finished 30 minutes after the push is stuck.
-3. **Blocked from outside.** When what holds the PR is not in its diff, no change to the PR can fix it: a check that fails the same way on the default branch alone, a stuck check or one that never starts (no runner, a billing or spending limit, a GitHub outage), a job the runner cancels or times out, a service the check needs that is down. Try one quick fix that changes nothing in the PR: re-run the failed jobs once (`gh api -X POST $R/actions/runs/<run>/rerun-failed-jobs`, after `.../cancel` for a stuck run). When that does not clear it within 30 minutes, stop and go to "Hand-off". Never keep waiting, and never change the PR or a check to get around the blocker.
+2. Wait for every check on the head to finish, reading the head again before each look: any role's push moves it.
+3. **Blocked from outside.** When what holds the PR is not in its diff, no change to the PR can fix it: a check that fails the same way on the default branch alone, a check still queued 10 minutes after the push (no runner, a billing or spending limit, a GitHub outage), a job the runner cancels or times out, a service the check needs that is down. Spend at most 10 minutes on it, and change nothing in the PR:
+   - re-run the failed jobs once (`gh api -X POST $R/actions/runs/<run>/rerun-failed-jobs`);
+   - when a change can fix the cause (the default branch, a workflow setting), launch the Developer to make it on a `fix/` branch off the default branch, as a separate draft PR that names the blocked one.
+
+   Unless the re-run cleared it, go to "Hand-off", linking the fix PR. The loop never merges a fix PR, never keeps waiting, and never weakens a check to get around the blocker.
 4. On a failed check the PR does cause, put the PR back to draft and launch the Developer with the job log, up to 3 times, each fix followed by a new Verdict on the new head. A `CHANGES_REQUESTED` here goes to "Hand-off".
 5. All green on an approved head: read the Autonomy Level from the profile and decide whether it lets this PR merge. When it does and the head holds the current default branch (`gh api $R/compare/<default>...<head> --jq .behind_by` is `0`; otherwise update the branch and go back to 2), squash-merge it once with `gh api -X PUT $R/pulls/<PR>/merge -f merge_method=squash -f commit_title="<PR title> (#<PR>)" -f commit_message="Closes #<N>"`. A refused merge is never retried another way. When the level does not allow it, leave it to a human.
 6. Post the closing note, and on a follow-up Issue the Verdict's `[nit, follow-up]` findings.
 
 TODO: a merge by another loop between the `behind_by` check and the merge goes untested with this PR; only a merge queue closes it.
-
-TODO: 30 minutes is a guessed limit for a stuck check and for the quick fix; the repository's own recent run times would give a better one.
 
 ### Autonomy Level
 
@@ -152,7 +154,7 @@ A run stops without approval at the Iteration cap, after 3 failed CI fixes, when
 **Time:** <wall clock>; <role> <time>, for each role that ran
 ```
 
-When a check stopped it, Why it stopped says what the check protects (the failing assertion quoted), whether the PR's diff reaches what it reads, and how it behaves on the default branch alone. When something outside the PR stopped it, Why it stopped quotes what GitHub or the job said and the quick fix that was tried, and Needed to continue names what a person must do (restore billing, bring a runner back, fix the default branch). A human continues by providing what is needed and putting the Issue back in the Queue, or by requesting changes on the PR.
+When a check stopped it, Why it stopped says what the check protects (the failing assertion quoted), whether the PR's diff reaches what it reads, and how it behaves on the default branch alone. When something outside the PR stopped it, Why it stopped quotes what GitHub or the job said, says what was tried and links the fix PR if there is one, and Needed to continue names what a person must do (restore billing, bring a runner back, fix the default branch). A human continues by providing what is needed and putting the Issue back in the Queue, or by requesting changes on the PR.
 
 ## Follow-up Issues
 
@@ -181,7 +183,7 @@ Roles other than the Developer push their entry from a worktree of their own, ne
 
 - One Issue per run, and only one from the Queue or a Rework on this Owner's PR.
 - No agent files an Issue without a human, except the daily run's roles, a finding that is not the PR's (always `needs-triage`), and the Developer's follow-up.
-- **Never wait on what the PR did not cause.** One quick fix, then a Hand-off (Step 5).
+- **Never wait on what the PR did not cause.** At most 10 minutes, any fix in a separate PR, then a Hand-off (Step 5).
 - **A refused action stays refused.** When a permission check, the proxy or GitHub refuses an action, the agent reports what it tried and the refusal in its own words, and carries on with the rest. Nobody performs it another way, and no other agent does it in its place. A command that merely failed (a typo, a missing tool) was not refused: fix it.
 - Never edit an Issue's acceptance criteria or an accepted ADR.
 - Never push to the default branch, force-push, merge outside Step 5, apply infrastructure, deploy, or close an Issue by hand.
