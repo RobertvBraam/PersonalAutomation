@@ -1,6 +1,6 @@
 # GitHub runners
 
-One Hetzner Cloud server on NixOS that runs the GitHub Actions runners for [TableTab](https://github.com/RobertvBraam/table-tab), so its CI does not wait for a laptop to be awake. It can serve more repositories: each is an entry in a list. Every job gets a fresh container, on a Docker daemon that belongs to its runner alone and has no root on the server.
+One Hetzner Cloud server on NixOS that runs the GitHub Actions runners for [TableTab](https://github.com/RobertvBraam/table-tab) and Laudate Plutum, so their CI does not wait for a laptop to be awake. It can serve more repositories: each is an entry in a list. Every job gets a fresh container, on a Docker daemon that belongs to its runner alone and has no root on the server.
 
 | Part | What it is |
 |---|---|
@@ -8,7 +8,7 @@ One Hetzner Cloud server on NixOS that runs the GitHub Actions runners for [Tabl
 | Volume | `github-runner-persist`, 10 GB, EUR 0.57 a month, mounted at `/persist`. The one disk a reinstall or a new server leaves alone. It holds the runners' GitHub token |
 | `terraform/` | Claims the server and the volume: a stock image, the admin SSH key and a firewall that lets only SSH and ping in. State is in Azure Storage |
 | `nixos/` | The system that replaces the stock image: `configuration.nix` with the list of repositories, and `runner-server.sh`, the script its units run |
-| Runners | Two for TableTab, labelled `tabletab`, next to whatever runs on a laptop. GitHub gives a job to any idle one |
+| Runners | Two for TableTab, labelled `tabletab`, next to whatever runs on a laptop, and two for Laudate Plutum, labelled `laudate-plutum`. GitHub gives a job to any idle one with the label it asks for |
 
 ## How it works
 
@@ -20,7 +20,7 @@ Nothing here ever stops a runner that is running a job, and nothing from a repos
 - **A job can start containers of its own**, on its runner's daemon. They run as that runner's user and share its network, so `127.0.0.1` is the job's own, as on a GitHub-hosted runner: two jobs that listen on the same port do not meet. They reach nothing of the server's and nothing of another runner's.
 - **A runner that fails stays down and says so.** A runner, the hourly check, the nightly build and the nightly clean start each send a span to SigNoz when they fail, where they wait for an alert rule: none reads them yet, so a failure shows only in SigNoz's traces (Known shortcuts). Every hour `runner-server-check` starts the failed runners again and sends a sign of life.
 - **Every night at 04:00 in Japan** (19:00 UTC) the server starts clean. It builds its newest system from this repository's `master` on the newest commit of the NixOS release branch. Then it takes the runners down one by one: it deletes an idle runner's registration, which GitHub refuses while a job is assigned to it, and only then stops it. It waits up to two hours for the busy ones, removes every container, image and volume, and reboots into the new system. A build that fails leaves the machine as it was, and a job that outlasts the two hours skips that night.
-- **Routing is the repository's.** A job lands here when its `runs-on` names a label of these runners. For TableTab that is the repository variables `RUNNER_LABEL` and `GATE_RUNNER_LABEL`, both `tabletab`. The server never reads or changes them.
+- **Routing is the repository's.** A job lands here when its `runs-on` names a label of these runners. For TableTab that is the repository variables `RUNNER_LABEL` and `GATE_RUNNER_LABEL`, both `tabletab`, and for Laudate Plutum the repository variable `RUNNER_LABEL`, `laudate-plutum`. The server never reads or changes them.
 - **CPU, load, memory, disk and network go to SigNoz.** `opentelemetry-collector` reads them every minute and sends them to TableTab's SigNoz (`otel.tabletab.app`), under the host name `github-runner`. The endpoint takes posts without a token, so nothing secret is involved. While SigNoz is down the metrics for that time are dropped and nothing else is affected.
 
 So a merged change to `nixos/` deploys itself the next night, and the first jobs of the day download their images and tools again (the .NET SDK, Node, packages, browsers).
@@ -165,7 +165,7 @@ That starts the runners that failed for want of a token. On a fresh server a run
 
 ### 5. Route jobs to it
 
-Only when the variables are not already `tabletab`:
+Only when the variables are not already `tabletab` for TableTab and `laudate-plutum` for Laudate Plutum:
 
 ```powershell
 gh variable set RUNNER_LABEL --repo RobertvBraam/table-tab --body tabletab
@@ -173,6 +173,10 @@ gh variable set RUNNER_LABEL --repo RobertvBraam/table-tab --body tabletab
 
 ```powershell
 gh variable set GATE_RUNNER_LABEL --repo RobertvBraam/table-tab --body tabletab
+```
+
+```powershell
+gh variable set RUNNER_LABEL --repo RobertvBraam/laudate-plutum --body laudate-plutum
 ```
 
 ### Reinstalling the server that is running
@@ -216,6 +220,7 @@ ssh-keygen -R <address>
 - The runner image is raised by hand. GitHub stops sending jobs to a runner version some weeks after a newer one is out, which shows as runners that are online and never get a job.
 - One token serves every repository, so they all belong to one owner.
 - Two runners take TableTab's gate, and two gates at once are more than the 4 vCPUs carry: both then fail their slowest tests on timeouts. A second entry in `repositories` with one runner and a label of its own, named by table-tab's `GATE_RUNNER_LABEL`, would keep it to one gate at a time.
+- A Laudate Plutum CI run is four jobs, two of them Rust builds. With TableTab busy at the same time the 4 vCPUs cannot keep it under its 10 minutes. A bigger server type (`server_type` in `terraform/main.tf`) would.
 - Images and volumes stay between the jobs of one runner, so a job can leave a changed image or cache for the next one, until the night removes them.
 - A failed runner waits for the hourly check before it starts again.
 - Taking a runner down rests on GitHub refusing to delete the registration of a busy runner, which GitHub does not document as a guarantee. The look for a running job afterwards does not catch a job assigned in the same second.
