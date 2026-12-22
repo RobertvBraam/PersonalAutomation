@@ -22,6 +22,7 @@ The home repository: the ways of working that hold in every repository, the inde
 | `REPOSITORIES.md` | The index of the repositories the ways of working cover |
 | `.claude-plugin/marketplace.json`, `plugins/dev-loop/` | This repository as a plugin marketplace, and its one plugin: the agent roles and the dev loop every repository uses. Its `README.md` says how a repository adopts it and what its profile holds |
 | `Chocolatey.config` | Windows package list, installed with `choco install Chocolatey.config -y` |
+| `wsl/` | `set-limits.ps1` limits WSL and Docker to a share of the computer's memory and processors, in `%USERPROFILE%\.wslconfig`. It only adds what is missing |
 | `CmderConfig.xml` | Cmder (ConEmu) settings export, the old terminal setup |
 | `.wezterm.lua`, `aliases` | The move from Cmder: a WezTerm config, and the aliases as Cmder, Git and PowerShell versions |
 | `.gitconfig` | Personal Git config. The email is the placeholder `%SECRET%`; keep it that way |
@@ -34,6 +35,8 @@ The home repository: the ways of working that hold in every repository, the inde
 ## Commands
 
 The commands for the network scripts and the runner server are in their own `CLAUDE.md`.
+
+Test `wsl/set-limits.ps1` (runs it against throwaway profiles, never the real `.wslconfig`): `powershell -ExecutionPolicy Bypass -File wsl\set-limits-test.ps1`
 
 ## Conventions
 

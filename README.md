@@ -9,7 +9,7 @@ It is for the engineer who owns these repositories, and for anyone, human or ass
 | `WAYS-OF-WORKING.md` | The practices that proved themselves in one repository hold in all of them, and a new project has them from its first commit. Every change ships under the name of the engineer who is responsible for it. |
 | `REPOSITORIES.md` | Any session, on any computer, knows which repositories exist and what each one is for, without opening them all. |
 | `plugins/dev-loop/` | The agents that build software (developer, reviewer, designer, architect, auditor) play the same roles, by the same practices, in every repository, and a new project has them from its first Issue. |
-| Machine setup (`Chocolatey.config`, `.wezterm.lua`, `aliases`, `.gitconfig`) | A new Windows computer is ready for work by installing from these files, not by remembering what the last one had. |
+| Machine setup (`Chocolatey.config`, `wsl/`, `.wezterm.lua`, `aliases`, `.gitconfig`) | A new Windows computer is ready for work by installing from these files, not by remembering what the last one had. |
 | `home-network/` | Every device in the house is private and free of ads and trackers, without setting anything up on the device. |
 | `github-runners/` | CI runs at any hour without a laptop that has to stay awake, on a server that starts clean every night. |
 ### Using it
@@ -24,11 +24,18 @@ It is for the engineer who owns these repositories, and for anyone, human or ass
 - `plugins/dev-loop/` is a Claude Code plugin with the agent roles and the dev loop, published from this repository as the `personal-automation` marketplace. Its [README](plugins/dev-loop/README.md) says how a repository turns it on and what the repository writes in its profile, `docs/agents/dev-loop.md`.
 ## Chocolatey
 - Install Chocolatey by running the following command in Powershell: `Set-ExecutionPolicy Bypass -Scope Process -Force; iex ((New-Object System.Net.WebClient).DownloadString('https://chocolatey.org/install.ps1'))`
-- Download the `Chocolatey.config` file
-- To install all packages run: `choco install CONFIGFILELOCATION -y`
+- Download this repository (on GitHub: Code, Download ZIP) and open an administrator PowerShell in its folder
+- To set up a new computer, run: `choco install Chocolatey.config -y; powershell -ExecutionPolicy Bypass -File wsl\set-limits.ps1`. It installs all packages and then limits WSL (see below)
+- To install only the packages: `choco install Chocolatey.config -y`
 - For listing all installed packages: `choco list`
 - For finding a new package: `choco find YOURPACKAGENAME`
 - For getting more details about a single package: `choco find YOURPACKAGENAME -e --detail`
+## WSL and Docker limits
+Docker Desktop runs inside WSL, the Linux machine within Windows. Without limits WSL takes up to half the memory and every processor, so a heavy build in a container makes the whole computer lag.
+- `wsl\set-limits.ps1` limits WSL to a quarter of the memory (at least 4 GB) and half of the processors of the computer it runs on: 8 GB and 8 processors on one with 32 GB and 16 logical processors. Builds take longer, Windows stays responsive.
+- The new computer command above runs it. To run it alone: `powershell -ExecutionPolicy Bypass -File wsl\set-limits.ps1`
+- It adds `memory` and `processors` to `%USERPROFILE%\.wslconfig`. Limits that are already there and all other settings stay as they are, so it is safe to run again. For other limits, change the numbers in that file.
+- The limits apply after WSL restarts: `wsl --shutdown`, then start Docker Desktop again. This stops every container and WSL distribution, so finish running builds first.
 ## Cmder
 The `CmderConfig.xml` file can be imported into the Cmder application and contains the following:
 - Preferred console settings
