@@ -32,6 +32,25 @@ let
         "nuget:/root/.nuget"
       ];
     };
+    # Private while its runners are here: the server never serves a public
+    # repository (../README.md), so this entry goes before it is made public.
+    # Its jobs install Rust themselves, so the toolchain and the crates are
+    # volumes too.
+    # TODO: one CI run is four jobs, two of them Rust builds, and with TableTab
+    # busy beside it the 4 vCPUs cannot keep a run under its 10 minutes. A
+    # bigger server type (server_type in ../terraform/main.tf) would.
+    laudate-plutum = {
+      repository = "RobertvBraam/laudate-plutum";
+      count = 2;
+      labels = [ "laudate-plutum" ];
+      volumes = [
+        "work:/_work"
+        "toolcache:/opt/hostedtoolcache"
+        "cache:/root/.cache"
+        "rustup:/root/.rustup"
+        "cargo:/root/.cargo"
+      ];
+    };
   };
 
   # TODO: raised by hand. GitHub stops sending jobs to a runner version some

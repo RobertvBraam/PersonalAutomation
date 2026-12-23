@@ -1,5 +1,5 @@
 {
   "name": "dev-loop",
   "description": "The Dev Loop's roles (developer, reviewer, designer, architect, auditor) and the skills that run them: one Issue in, one merged PR out. Each repository describes itself in docs/agents/dev-loop.md.",
-  "version": "1.0.0"
+  "version": "1.1.0"
 }

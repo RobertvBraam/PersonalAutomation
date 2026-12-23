@@ -2,15 +2,15 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
-The home repository: the ways of working that hold in every repository, the index of those repositories, and the setup the work runs on (machine configuration, the home network, the server that runs the GitHub Actions runners). Its business case and the goal of each part are at the top of `README.md`: check every change against them. Apart from `github-runners/`, nothing here is built or installed by a tool: each file is copied or run by hand where it belongs. **The repository is public.**
+The home repository: the ways of working that hold in every repository, how to index those repositories, and the setup the work runs on (machine configuration, the home network, the server that runs the GitHub Actions runners). Its business case and the goal of each part are at the top of `README.md`: check every change against them. Apart from `github-runners/`, nothing here is built or installed by a tool: each file is copied or run by hand where it belongs. **The repository is public.**
 
 @WAYS-OF-WORKING.md
 @REPOSITORIES.md
 
 ## What belongs here
 
-- `WAYS-OF-WORKING.md` holds only what is true for every repository. Anything true of one repository goes into that repository, and no generic file names one.
-- `REPOSITORIES.md` is the index: one line per repository, never more. The detail lives in each repository's own CLAUDE.md.
+- `WAYS-OF-WORKING.md` holds only what is true for every repository. Anything true of one repository goes into that repository, and no generic file (`WAYS-OF-WORKING.md`, `REPOSITORIES.md`, `plugins/`) names one.
+- `REPOSITORIES.md` says how each computer builds its index of repositories: `INDEX.md` in the folder that holds every clone, one line per repository, never more. The index is never committed, and the detail lives in each repository's own CLAUDE.md.
 - `plugins/dev-loop/` holds the roles, which are the same in every repository. Like `WAYS-OF-WORKING.md` it names no repository: a command, path or person a role needs comes from the repository's profile (`docs/agents/dev-loop.md`), never from the plugin. Bump the plugin's `version` with every change, so installed copies update.
 - Nothing personal from memory or private notes is committed here.
 
@@ -19,9 +19,10 @@ The home repository: the ways of working that hold in every repository, the inde
 | Path | What it is |
 |---|---|
 | `WAYS-OF-WORKING.md` | The generic rules and habits, loaded in every session through `../CLAUDE.md`, the `CLAUDE.md` of the folder that holds every clone |
-| `REPOSITORIES.md` | The index of the repositories the ways of working cover |
+| `REPOSITORIES.md` | How to build the local index of repositories, `../INDEX.md` |
 | `.claude-plugin/marketplace.json`, `plugins/dev-loop/` | This repository as a plugin marketplace, and its one plugin: the agent roles and the dev loop every repository uses. Its `README.md` says how a repository adopts it and what its profile holds |
 | `Chocolatey.config` | Windows package list, installed with `choco install Chocolatey.config -y` |
+| `wsl/` | `set-limits.ps1` limits WSL and Docker to a share of the computer's memory and processors, in `%USERPROFILE%\.wslconfig`. It only adds what is missing |
 | `CmderConfig.xml` | Cmder (ConEmu) settings export, the old terminal setup |
 | `.wezterm.lua`, `aliases` | The move from Cmder: a WezTerm config, and the aliases as Cmder, Git and PowerShell versions |
 | `.gitconfig` | Personal Git config. The email is the placeholder `%SECRET%`; keep it that way |
@@ -35,6 +36,8 @@ The home repository: the ways of working that hold in every repository, the inde
 ## Commands
 
 The commands for the network scripts and the runner server are in their own `CLAUDE.md`.
+
+Test `wsl/set-limits.ps1` (runs it against throwaway profiles, never the real `.wslconfig`): `powershell -ExecutionPolicy Bypass -File wsl\set-limits-test.ps1`
 
 ## Conventions
 

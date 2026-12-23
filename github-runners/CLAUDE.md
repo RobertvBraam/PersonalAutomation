@@ -1,6 +1,6 @@
 # CLAUDE.md: GitHub runners server
 
-One server that runs GitHub Actions jobs, today TableTab's. It exists so that CI runs at any hour without a laptop that has to stay awake, and so that a job never gets root on the server or the long-lived token. The server starts clean every night, so leftovers from one day's jobs never reach the next. `README.md` in this folder is the operating manual: daily commands and setting the server up from scratch. Read it before changing anything here, and keep it in step with the files.
+One server that runs GitHub Actions jobs, today TableTab's and Laudate Plutum's. It exists so that CI runs at any hour without a laptop that has to stay awake, and so that a job never gets root on the server or the long-lived token. The server starts clean every night, so leftovers from one day's jobs never reach the next. `README.md` in this folder is the operating manual: daily commands and setting the server up from scratch. Read it before changing anything here, and keep it in step with the files.
 
 ## Layout
 
@@ -11,7 +11,7 @@ One server that runs GitHub Actions jobs, today TableTab's. It exists so that CI
 
 ## The server
 
-One Hetzner CX33 (`github-runner`) on NixOS that runs GitHub Actions jobs for the repositories listed in `nixos/configuration.nix`, today TableTab under the runner label `tabletab`. It is a live machine that jobs run on, deploys included: ask before a `terraform apply`, a reinstall or a reboot.
+One Hetzner CX33 (`github-runner`) on NixOS that runs GitHub Actions jobs for the repositories listed in `nixos/configuration.nix`, today TableTab under the runner label `tabletab` and Laudate Plutum under `laudate-plutum`. The server never serves a public repository: a pull request from a stranger would run its code here. It is a live machine that jobs run on, deploys included: ask before a `terraform apply`, a reinstall or a reboot.
 
 - Terraform only claims the machine (`terraform/main.tf`); NixOS replaces the stock image afterwards, which is why the server resource ignores changes to `image` and `ssh_keys`. The state is in Azure Storage (account `tabletapinfra`, the one TableTab's Terraform uses, container `personal-automation`), so Terraform needs `az login`. That account keeps earlier versions of a state and has a delete lock (`terraform-state`), both set by hand because no Terraform owns it. `HCLOUD_TOKEN` is a user environment variable, never a file here.
 - The runners' GitHub token is `/persist/token.env`, on a Hetzner volume (`hcloud_volume.persist`) that a reinstall or a new server leaves alone. NixOS finds the volume through the udev name `/dev/persist-volume`, formats it when empty and mounts it with `nofail`, so a missing volume still leaves a machine that takes SSH. The runner units and the nightly maintenance carry `RequiresMountsFor` and fail without it. Put on the volume only what must outlive the system: images and caches live in each runner user's home on the system disk, which the night wipes on purpose.

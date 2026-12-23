@@ -47,7 +47,7 @@ Sessions start in the folder that holds every clone, the parent of the home repo
 - **Memory is personal and holds only how the engineer likes to work.** It stays on the computer it was written on: nothing from memory is copied into a repository. A memory that should become a rule here is proposed as a rewritten rule in a PR, and the engineer decides.
 - **A repository without a `CLAUDE.md`:** suggest running `/init` in it first, rather than improvising its details from somewhere else.
 - **Agent roles are the same in every repository.** The developer, reviewer, designer, architect and auditor, and the dev loop that runs them, come from the home repository's `dev-loop` plugin. A repository describes itself to them in `docs/agents/dev-loop.md` and keeps no copy of a role; a change to a role is a PR to the plugin.
-- **A new repository** gets a `README.md` and a `CLAUDE.md` before the work counts as done, and a line in `REPOSITORIES.md`.
+- **A new repository** gets a `README.md` and a `CLAUDE.md` before the work counts as done, and a line in the local index, built as `REPOSITORIES.md` describes.
 
 ## Documentation
 
@@ -105,6 +105,13 @@ Misconfiguration, a missing prerequisite or a failed validation stops: a non-zer
 - **End-to-end tests only for critical business flows**: two or three per feature or epic, named before the work starts, and at most 10 to 20 for a whole application, depending on its size. Everything else is a unit or integration test. A page, a language, a screen width, a layout or an animation is never a reason for an end-to-end test. Extend an existing flow before adding a new spec. A suite that grows past this makes every PR slow and flaky; the cost is the time the tests take, and a bigger machine is not the fix.
 - **Ask the engineer before writing a new end-to-end test.** Name the flow and why it is critical, and wait for their yes.
 - **Check every UI change in a real browser, and only what it touches**: the rest of the app needs no walk. Scroll through and screenshot each section and form the change touches, at desktop and phone width, and try the real interactions: typing, an invalid value, saving. Reading the page text or a screenshot of the top of the page is not a check.
+
+### Fast pipelines
+
+- **A CI run aims at 10 minutes or less as a whole, and so does a deploy**: from push to result and from merge to running, every job counted together, as the person waiting sees it. It is a soft target. A slower run still passes, and the pipeline reports it as a warning, so the slowdown is visible and gets fixed before more work lands on it.
+- **Speed comes from the pipeline itself, never from a longer timeout.** Cache what does not change between runs, keyed on its lock file, so a code change rebuilds only the code. Build each thing once per run, run independent jobs side by side, and keep end-to-end suites to the critical flows (Testing).
+- **Every job sets a timeout well above the target**, only to stop a stuck job before it runs for hours on paid runner time. A timeout never enforces the 10 minutes: a run with an empty cache is allowed to take longer.
+- **A PR blocked by something outside its changes goes to the engineer within 10 minutes.** When what holds a PR is not in its diff (a check that fails on the default branch too, CI billing, a runner that is down or times out, an outage), spend at most 10 minutes on it: re-run the failed jobs once, and when a change can fix the cause, make it in a separate PR. Then tell the engineer what blocks it, in the system's own words, what was tried and what they need to do. Never change the blocked PR or weaken a check to get around it.
 
 ### Security first
 
