@@ -7,6 +7,17 @@
 }:
 
 let
+  # What both of TableTab's entries share (`repositories` below).
+  tableTab = {
+    repository = "RobertvBraam/table-tab";
+    volumes = [
+      "work:/_work"
+      "toolcache:/opt/hostedtoolcache"
+      "cache:/root/.cache"
+      "nuget:/root/.nuget"
+    ];
+  };
+
   # The repositories this machine runs jobs for, each with `count` runners. A
   # runner is an unprivileged user with a Docker daemon of its own, and takes
   # one job at a time in a fresh container on that daemon. `labels` are what a
@@ -14,22 +25,21 @@ let
   # daemon: what a job should find again in the next one on that runner. The
   # job's workspace is /_work/<runner>, removed before every job.
   repositories = {
-    table-tab = {
-      repository = "RobertvBraam/table-tab";
-      # The CX33 has 4 vCPUs and 8 GB, and one PR gate alone starts a backend, a
-      # dev server and four browsers.
-      # TODO: two gates at once are more than this machine carries. On
-      # 2026-11-27 both then failed their slowest tests on timeouts, with this
-      # design and with the one before it. One runner for the gate under a label
-      # of its own, a machine with more cores, or fewer browsers per gate would
-      # fix it.
-      count = 2;
+    # The CX33 has 4 vCPUs and 8 GB, and one PR gate alone starts a backend, a
+    # dev server and four browsers. Two gates at once are more than it carries:
+    # on 2026-11-27 and 2026-12-23 both then failed their slowest tests on
+    # timeouts. So one runner takes TableTab's jobs, and the other takes them
+    # too and is the only one here with `tabletab-gate`, the label table-tab's
+    # GATE_RUNNER_LABEL names: a second gate waits for the first.
+    table-tab = tableTab // {
+      count = 1;
       labels = [ "tabletab" ];
-      volumes = [
-        "work:/_work"
-        "toolcache:/opt/hostedtoolcache"
-        "cache:/root/.cache"
-        "nuget:/root/.nuget"
+    };
+    table-tab-gate = tableTab // {
+      count = 1;
+      labels = [
+        "tabletab"
+        "tabletab-gate"
       ];
     };
     # Private while its runners are here: the server never serves a public
