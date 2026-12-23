@@ -44,7 +44,16 @@ The `CmderConfig.xml` file can be imported into the Cmder application and contai
 - Chocolatey aliases
 - Some other handy personal aliases
 ## Claude Code
-`claude/settings.json` holds the Claude Code plugin setup: the extra plugin marketplaces (ponytail, impeccable, humanizer, nano-banana) and the plugins enabled everywhere (ponytail, mattpocock-skills, humanizer, nano-banana).
+`claude/settings.json` holds the Claude Code plugins. For each one it says where to get it (`extraKnownMarketplaces`, not needed for Anthropic's own catalogue) and whether it is on everywhere (`enabledPlugins`).
+
+| Plugin | Comes from | On |
+|---|---|---|
+| ponytail | `DietrichGebert/ponytail` | everywhere |
+| mattpocock-skills | Anthropic's own catalogue | everywhere |
+| humanizer | `blader/humanizer` | everywhere |
+| nano-banana | `jakubcurik/nano-banana` | everywhere |
+| impeccable | `pbakaus/impeccable` | per repository |
+
 - On a new computer, copy it into place before the first start: `New-Item -ItemType Directory -Force $env:USERPROFILE\.claude; Copy-Item claude\settings.json $env:USERPROFILE\.claude\settings.json`
 - On a computer that already has settings, merge the `extraKnownMarketplaces` and `enabledPlugins` keys by hand instead. A copy replaces the whole file.
 - Impeccable is registered here but enabled per repository, in that repository's own `.claude/settings.json`. A clone of such a repository offers to install it when the folder is trusted.
