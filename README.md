@@ -44,7 +44,8 @@ On a profile folder it has never used, Chrome tests whether the Windows password
 - It copies the guard to `%USERPROFILE%\.chrome-blank-password-guard.cjs` and adds a `--require` for it to the `NODE_OPTIONS` of your account. What is already in `NODE_OPTIONS` stays, so it is safe to run again. Run it again after the guard changes.
 - Programs read `NODE_OPTIONS` when they start: restart open terminals, editors and Claude Code.
 - Every Node program loads that file from then on. If it is deleted they all stop with `Cannot find module`: run the script again, or take the `--require` out of `NODE_OPTIONS` (Windows Settings, "Edit environment variables for your account").
-- A browser started another way (from Python, Bun or a WebDriver server) still makes the check. Playwright's bundled headless browser never makes it, with or without the guard.
+- A browser started another way (from Python, Bun or a WebDriver server) still makes the check.
+- Seen in December 2026: Chrome 159 makes the check headless and in a window. Playwright's bundled headless browser (`chrome-headless-shell`) and its bundled Chromium 148 do not, with or without the guard.
 - To see how many failed sign-ins the account has now: `([ADSI]("WinNT://./$env:USERNAME,user")).BadPasswordAttempts.Value`
 ## Cmder
 The `CmderConfig.xml` file can be imported into the Cmder application and contains the following:
