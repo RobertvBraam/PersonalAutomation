@@ -1,7 +1,4 @@
 {
-  "env": {
-    "OPENAI_API_KEY": ""
-  },
   "extraKnownMarketplaces": {
     "ponytail": {
       "source": {
@@ -20,11 +17,18 @@
         "source": "github",
         "repo": "blader/humanizer"
       }
+    },
+    "nano-banana": {
+      "source": {
+        "source": "github",
+        "repo": "jakubcurik/nano-banana"
+      }
     }
   },
   "enabledPlugins": {
     "ponytail@ponytail": true,
     "mattpocock-skills@claude-plugins-official": true,
-    "humanizer@humanizer": true
+    "humanizer@humanizer": true,
+    "nano-banana@nano-banana": true
   }
 }
