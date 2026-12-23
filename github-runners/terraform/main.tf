@@ -32,10 +32,16 @@ terraform {
 
 provider "hcloud" {}
 
+# TODO: the size is worked out, not measured. The runners share the CPU evenly
+# and one PR gate fills 4 vCPUs, so the CX53's 16 leave each of the four
+# runners what a gate had to itself on the CX33. Nobody has seen two gates pass
+# side by side on it yet, and the two markers about the 4 vCPUs in
+# ../nixos/configuration.nix stay until someone has. A CX43 (8 vCPUs) carries
+# two gates only while the other repository's runners are idle.
 variable "server_type" {
   description = "Hetzner server type. The CX line is shared Intel/AMD, EU locations only."
   type        = string
-  default     = "cx33"
+  default     = "cx53"
 }
 
 variable "location" {
@@ -81,6 +87,14 @@ resource "hcloud_server" "runner" {
   image        = "ubuntu-24.04"
   ssh_keys     = local.admin_key_ids
   firewall_ids = [hcloud_firewall.runner.id]
+
+  # A bigger type brings its bigger disk along, because the runners' images and
+  # caches live on the system disk: four runners filled the CX33's 80 GB to 97%
+  # within two hours of the first job on 2026-12-22 and on 2026-12-23, when a
+  # job died on a full disk. Hetzner never shrinks a disk, so after a bigger
+  # type a smaller one means replacing the server (../README.md, "Changing the
+  # server size").
+  keep_disk = false
 
   # The image and the key are only what the NixOS installer boots from and logs
   # in with. Hetzner keeps reporting both after NixOS has replaced them, and a

@@ -4,7 +4,7 @@ One Hetzner Cloud server on NixOS that runs the GitHub Actions runners for [Tabl
 
 | Part | What it is |
 |---|---|
-| Server | `github-runner`, a CX33 (4 vCPU, 8 GB, 80 GB) in Nuremberg, EUR 8.49 a month. Find its address with `terraform output` (below) |
+| Server | `github-runner`, a CX53 (16 vCPU, 32 GB, 320 GB) in Nuremberg, EUR 29.99 a month. Find its address with `terraform output` (below) |
 | Volume | `github-runner-persist`, 10 GB, EUR 0.57 a month, mounted at `/persist`. The one disk a reinstall or a new server leaves alone. It holds the runners' GitHub token |
 | `terraform/` | Claims the server and the volume: a stock image, the admin SSH key and a firewall that lets only SSH and ping in. State is in Azure Storage |
 | `nixos/` | The system that replaces the stock image: `configuration.nix` with the list of repositories, and `runner-server.sh`, the script its units run |
@@ -73,10 +73,29 @@ A runner is away from that list for a few seconds between two jobs: it registers
 | How long the night waits for running jobs | `drainPatienceMinutes` in `nixos/configuration.nix` |
 | When the night starts | `dates` under `system.autoUpgrade` in `nixos/configuration.nix` |
 | The NixOS release | `nixosRelease` in `nixos/configuration.nix` and the `nixpkgs` input in `nixos/flake.nix` |
-| Server size | `server_type` in `terraform/main.tf` |
+| Server size | `server_type` in `terraform/main.tf`, applied as "Changing the server size" below says |
 | Location | `location` in `terraform/main.tf`. It replaces the server, and the volume cannot follow: Terraform refuses until `prevent_destroy` and `delete_protection` are off the volume, and the new volume needs step 4 again |
 
 Never attach this server to a public repository: a pull request from a stranger would then run its code here.
+
+### Changing the server size
+
+A bigger type is a change in place: Hetzner switches the server off, gives it the new type with its bigger disk and starts it again, and the system grows its root filesystem into the new disk during that start. Count on ten minutes without the server's runners. The address, the host key and the volume stay.
+
+**The disk never shrinks again.** After a bigger type, a smaller one means a new server, with a new address: `terraform -chdir=github-runners/terraform apply -replace=hcloud_server.runner`, then step 3 of "Setting it up again". The token is on the volume, so step 4 is not needed.
+
+1. Set `server_type` in `terraform/main.tf` and merge it.
+2. Let running jobs finish and stop the runners, with the command under "Reinstalling the server that is running" that does both. Terraform cuts the server's power, so nothing should be running on it.
+3. Apply, and read the plan first: it updates `hcloud_server.runner` in place, its `server_type` and nothing else.
+   ```powershell
+   terraform -chdir=github-runners/terraform apply
+   ```
+4. Check the cores, the memory, the disk and the runners:
+   ```powershell
+   ssh github-runner "nproc; free -g; df -h /; systemctl list-units 'github-runner-*' --no-pager"
+   ```
+
+A root filesystem that kept its old size was started by a system from before `boot.growPartition` (`nixos/configuration.nix`). It grows at the next night's restart, or at a reboot after "Apply a merged change to `nixos/` now" (Daily use).
 
 ## Setting it up again
 
@@ -204,7 +223,7 @@ ssh-keygen -R <address>
 - **A container a job starts does not see the job's files**: the workspace lives in the runner's container, not on the server. So a workflow's `container:` and `services:` and Docker container actions are not expected to work, and were not tried.
 - **A port a job listens on or publishes** (TableTab's backend, its screenshot browser) exists in its runner's network only. It does not answer on the server itself or in another runner, so two runners can use the same port at once.
 - **A runner's traffic goes through a network in user space** (slirp4netns), not straight through the server's own. That costs little: a 100 MB download took 0.24 seconds there against 0.19 on the server itself.
-- **Each runner keeps its own images and caches**, about 7 GB of images for one TableTab runner, and each downloads them again after the night.
+- **Each runner keeps its own images and caches**, about 7 GB of images for one TableTab runner, and each downloads them again after the night. On a busy day the four runners together write more than 50 GB before the night removes it: on 2026-12-22 and 2026-12-23 that filled the 80 GB disk the server then had to 97%, and a job died on a full disk.
 - **The runners share the CPU evenly**, each being a user of its own. All of them together stand one to one against the server's own services, so a job cannot starve SSH or the hourly check.
 - **A failed runner is away for up to an hour.** It reports once, and the hourly check starts it again.
 - **A job longer than two hours blocks that night's clean start** and reports that night as failed, and the runners that were idle stay down while the night waits. TableTab's weekly mutation run is one: it starts on Friday at 17:23 UTC, before the night does.
@@ -219,6 +238,7 @@ ssh-keygen -R <address>
 - The system finds the volume as "the Hetzner volume", which is right while the server has one. A second volume needs the rule in `nixos/configuration.nix` narrowed to this one's id.
 - The runner image is raised by hand. GitHub stops sending jobs to a runner version some weeks after a newer one is out, which shows as runners that are online and never get a job.
 - One token serves every repository, so they all belong to one owner.
+- The server's size is worked out, not measured. The runners share the CPU evenly and one PR gate fills 4 vCPUs, so the CX53's 16 leave each of the four runners what a gate had to itself on the CX33. Nobody has seen two gates pass side by side on it yet. The next two shortcuts were seen on that CX33, with its 4 vCPUs, and stay listed until someone has.
 - Two runners take TableTab's gate, and two gates at once are more than the 4 vCPUs carry: both then fail their slowest tests on timeouts. A second entry in `repositories` with one runner and a label of its own, named by table-tab's `GATE_RUNNER_LABEL`, would keep it to one gate at a time.
 - A Laudate Plutum CI run is four jobs, two of them Rust builds. With TableTab busy at the same time the 4 vCPUs cannot keep it under its 10 minute target. A bigger server type (`server_type` in `terraform/main.tf`) would.
 - Images and volumes stay between the jobs of one runner, so a job can leave a changed image or cache for the next one, until the night removes them.

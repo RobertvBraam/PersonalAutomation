@@ -16,8 +16,9 @@ let
   repositories = {
     table-tab = {
       repository = "RobertvBraam/table-tab";
-      # The CX33 has 4 vCPUs and 8 GB, and one PR gate alone starts a backend, a
-      # dev server and four browsers.
+      # One PR gate alone starts a backend, a dev server and four browsers, which
+      # filled the 4 vCPUs of the CX33 this server was before it became a CX53
+      # (../terraform/main.tf). The marker below was written on that CX33.
       # TODO: two gates at once are more than this machine carries. On
       # 2026-11-27 both then failed their slowest tests on timeouts, with this
       # design and with the one before it. One runner for the gate under a label
