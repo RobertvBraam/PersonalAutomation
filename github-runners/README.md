@@ -15,7 +15,8 @@ One Hetzner Cloud server on NixOS that runs the GitHub Actions runners for [Tabl
 Nothing here ever stops a runner that is running a job, and nothing from a repository runs outside a runner container.
 
 - **A repository is an entry in a list** (`repositories` in `nixos/configuration.nix`): its name, how many runners, their labels, and the volumes a job should find again in the next one. Each runner is an unprivileged user on the server with a Docker daemon of its own.
-- **A runner takes one job.** `github-runner-<repository>-<number>.service` asks GitHub for a registration that is good for one job, starts a fresh container with it on its own daemon, and starts again when the job is done. What the job before left running is removed first, and so is its workspace; the volumes stay.
+- **A runner takes one job.** `github-runner-<repository>-<number>.service` asks GitHub for a registration that is good for one job, starts a fresh container with it on its own daemon, and starts again when the job is done. What the job before left running is removed first, and so are its workspace and the images a newer build replaced; the caches stay, up to a maximum.
+- **The runners have to fit on the disk.** Before a runner takes a job, the server looks at its own disk. A runner that keeps more than its maximum (`maxKeptGB`), or finds less free than a job needs (`minFreeGB`), removes all of its images and caches and starts over, which makes its next job slower. When the disk is still too full after that, the runner takes no job and stays down, so it cannot break the jobs of the others.
 - **The token stays with root.** Only the one-job registration enters a container. A job can read it, and it is worth nothing once that job is over.
 - **A job can start containers of its own**, on its runner's daemon. They run as that runner's user and share its network, so `127.0.0.1` is the job's own, as on a GitHub-hosted runner: two jobs that listen on the same port do not meet. They reach nothing of the server's and nothing of another runner's.
 - **A runner that fails stays down and says so.** A runner, the hourly check, the nightly build and the nightly clean start each send a span to SigNoz when they fail, where they wait for an alert rule: none reads them yet, so a failure shows only in SigNoz's traces (Known shortcuts). Every hour `runner-server-check` starts the failed runners again and sends a sign of life.
@@ -66,7 +67,8 @@ A runner is away from that list for a few seconds between two jobs: it registers
 | To change | Edit |
 |---|---|
 | Which repositories | An entry in `repositories` in `nixos/configuration.nix`. The token must cover it (step 1), and its workflows must ask for one of its `labels` |
-| How many jobs of a repository run at once | Its `count` |
+| How many jobs of a repository run at once | Its `count`. Every runner needs its share of the disk: the sum is at `minFreeGB` in `nixos/configuration.nix` |
+| How much a runner may keep on the disk between two jobs | Its `maxKeptGB`, with the same sum |
 | What a job finds again in the next one on the same runner | Its `volumes` |
 | The runner image and version | `runnerImage` in `nixos/configuration.nix` |
 | Where failures and the host metrics go | `otlpEndpoint` in `nixos/configuration.nix` |
@@ -206,6 +208,7 @@ ssh-keygen -R <address>
 - **A runner's traffic goes through a network in user space** (slirp4netns), not straight through the server's own. That costs little: a 100 MB download took 0.24 seconds there against 0.19 on the server itself.
 - **Each runner keeps its own images and caches**, about 7 GB of images for one TableTab runner, and each downloads them again after the night.
 - **The runners share the CPU evenly**, each being a user of its own. All of them together stand one to one against the server's own services, so a job cannot starve SSH or the hourly check.
+- **Runners share no Docker, on purpose.** Two runners on one Docker would share its network and its container names, so two TableTab jobs would fight over the same ports, and a job could reach into the other one and read its secrets. The price is a copy of every image and cache per runner, so one runner fewer saves more disk than any clean-up.
 - **A failed runner is away for up to an hour.** It reports once, and the hourly check starts it again.
 - **A job longer than two hours blocks that night's clean start** and reports that night as failed, and the runners that were idle stay down while the night waits. TableTab's weekly mutation run is one: it starts on Friday at 17:23 UTC, before the night does.
 - **Only IPv4 is configured.** The runners dial out and nothing dials in but SSH.
@@ -223,6 +226,9 @@ ssh-keygen -R <address>
 - A Laudate Plutum CI run is four jobs, two of them Rust builds. With TableTab busy at the same time the 4 vCPUs cannot keep it under its 10 minute target. A bigger server type (`server_type` in `terraform/main.tf`) would.
 - Images and volumes stay between the jobs of one runner, so a job can leave a changed image or cache for the next one, until the night removes them.
 - A failed runner waits for the hourly check before it starts again.
+- Laudate Plutum has one runner, because the disk does not hold two, so the jobs of its CI runs wait for each other.
+- The sum that makes the runners fit the disk is done by hand (`minFreeGB`), so another runner or a higher maximum has to be checked against it.
+- The look at the disk is at one moment. Two jobs that start together can both count the same free space.
 - Taking a runner down rests on GitHub refusing to delete the registration of a busy runner, which GitHub does not document as a guarantee. The look for a running job afterwards does not catch a job assigned in the same second.
 - No alert rule reads the failure spans or the hourly sign of life yet, so a failed runner shows only in SigNoz's traces and nobody is told. Two rules in table-tab's SigNoz rules, one on a failed span and one on two hours without any, would post them to Slack.
 - The versioning and the delete lock on the state's storage account were set by hand (step 1), because no Terraform owns that account. An account that is created again comes back without them.

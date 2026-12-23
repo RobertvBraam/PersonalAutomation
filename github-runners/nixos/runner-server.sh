@@ -46,11 +46,49 @@ use_daemon_of() {
   export DOCKER_HOST="unix://$socket"
 }
 
-# Removes every container of the daemon the docker client points at.
+# Removes every container of the daemon the docker client points at, with the
+# unnamed volumes that came with them.
 remove_containers() {
   local containers
   mapfile -t containers < <(docker ps --all --quiet)
-  [ "${#containers[@]}" -eq 0 ] || docker rm --force "${containers[@]}" >/dev/null
+  [ "${#containers[@]}" -eq 0 ] || docker rm --force --volumes "${containers[@]}" >/dev/null
+}
+
+# Removes every container, image and volume of the daemon the docker client
+# points at.
+empty_daemon() {
+  remove_containers
+  docker system prune --all --volumes --force >/dev/null
+  docker volume prune --all --force >/dev/null
+}
+
+# What this runner keeps on the disk, in GB. du also fails when a file goes
+# away while it counts, and its total is right all the same.
+kept_gb() {
+  { du --summarize --block-size=GB "$RUNNER_HOME" 2>/dev/null || true; } | cut --fields=1 | tr --complement --delete '0-9'
+}
+
+# What is free on the disk the runners share, in GB.
+free_gb() {
+  df --output=avail --block-size=GB "$RUNNER_HOME" | tail --lines=1 | tr --complement --delete '0-9'
+}
+
+# Runs before a runner takes a job. A runner that keeps more than its maximum,
+# or finds too little space, starts over with an empty daemon. When that is not
+# enough, something else fills the disk: the runner then takes no job, because
+# a full disk breaks the jobs of every other runner too.
+# TODO: the look is at one moment, so two jobs that start together can both
+# count the same free space. Disk quotas per runner would close that.
+make_room() {
+  local kept free
+  kept="$(kept_gb)"
+  free="$(free_gb)"
+  if [ "$kept" -gt "$MAX_KEPT_GB" ] || [ "$free" -lt "$MIN_FREE_GB" ]; then
+    echo "$RUNNER_NAME keeps $kept GB (at most $MAX_KEPT_GB) and $free GB is free (at least $MIN_FREE_GB), so its images and caches are removed."
+    empty_daemon
+    free="$(free_gb)"
+  fi
+  [ "$free" -ge "$MIN_FREE_GB" ] || fail "only $free GB is free on the server's disk and a job needs $MIN_FREE_GB, so $RUNNER_NAME takes no job. Its own images and caches are gone already. See what fills the disk with: du -xsh /nix /var/log /var/lib/runner-*"
 }
 
 wait_for_daemon() {
@@ -89,27 +127,36 @@ register() {
   export JITCONFIG
 }
 
-# The container ends with its job, and systemd then starts this again. What the
-# job before left is removed first: its containers, since everything on this
-# daemon is this runner's, and its workspace, which sits on a volume next to
-# the caches that are meant to stay. RUNNER_MANUALLY_TRAP_SIG makes the runner
-# end on a stop signal: without it the first process of the container ignores
-# the signal, and stopping the unit hangs until systemd kills it.
+# Removes what the job before left and the next one does not want: its
+# containers, since everything on this daemon is this runner's, its workspace,
+# and the images that a newer build replaced. The caches stay.
+remove_leftovers() {
+  remove_containers
+  docker volume rm --force work >/dev/null
+  docker image prune --force >/dev/null
+}
+
+# The container ends with its job, and systemd then starts this again. The
+# workspace is a volume of its own, away from the ones in configuration.nix that
+# the next job should find again. RUNNER_MANUALLY_TRAP_SIG makes the runner end
+# on a stop signal: without it the first process of the container ignores the
+# signal, and stopping the unit hangs until systemd kills it.
 run_one_job() {
-  local volume mounts=() work="/_work/$RUNNER_NAME"
+  local volume mounts=(--volume work:/_work)
   use_daemon_of "$RUNNER_USER"
   wait_for_daemon
-  remove_containers
+  remove_leftovers
+  make_room
   pull_image
   forget_registration
-  register "$work"
+  register "/_work/$RUNNER_NAME"
   echo "$runner_id $REPOSITORY $RUNNER_USER" >"$RUNTIME_DIRECTORY/$RUNNER_NAME"
   for volume in $RUNNER_VOLUMES; do
     mounts+=(--volume "$volume")
   done
   unset GH_TOKEN RUNNER_ACCESS_TOKEN
   # shellcheck disable=SC2016
-  exec docker run --rm --name "$RUNNER_NAME" --network host --volume "$socket:/var/run/docker.sock" "${mounts[@]}" --env JITCONFIG --env RUNNER_ALLOW_RUNASROOT=1 --env RUNNER_MANUALLY_TRAP_SIG=1 --env "WORK=$work" --entrypoint /bin/sh "$RUNNER_IMAGE" -c 'rm -rf "$WORK" && exec /actions-runner/run.sh --jitconfig "$JITCONFIG"'
+  exec docker run --rm --name "$RUNNER_NAME" --network host --volume "$socket:/var/run/docker.sock" "${mounts[@]}" --env JITCONFIG --env RUNNER_ALLOW_RUNASROOT=1 --env RUNNER_MANUALLY_TRAP_SIG=1 --entrypoint /bin/sh "$RUNNER_IMAGE" -c 'exec /actions-runner/run.sh --jitconfig "$JITCONFIG"'
 }
 
 # Sends one span to SigNoz. No alert rule reads these spans yet: see the TODO
@@ -217,9 +264,7 @@ wipe() {
   local user
   for user in $RUNNER_USERS; do
     use_daemon_of "$user"
-    remove_containers
-    docker system prune --all --volumes --force >/dev/null
-    docker volume prune --all --force >/dev/null
+    empty_daemon
   done
 }
 

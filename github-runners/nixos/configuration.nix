@@ -12,7 +12,9 @@ let
   # one job at a time in a fresh container on that daemon. `labels` are what a
   # workflow's `runs-on` asks for. `volumes` are named volumes of the runner's
   # daemon: what a job should find again in the next one on that runner. The
-  # job's workspace is /_work/<runner>, removed before every job.
+  # job's workspace is not one of them: it is removed after every job.
+  # `maxKeptGB` is what one runner may keep on the disk between two jobs, images
+  # and caches together: over it the runner starts over with nothing.
   repositories = {
     table-tab = {
       repository = "RobertvBraam/table-tab";
@@ -24,9 +26,9 @@ let
       # of its own, a machine with more cores, or fewer browsers per gate would
       # fix it.
       count = 2;
+      maxKeptGB = 13;
       labels = [ "tabletab" ];
       volumes = [
-        "work:/_work"
         "toolcache:/opt/hostedtoolcache"
         "cache:/root/.cache"
         "nuget:/root/.nuget"
@@ -41,10 +43,14 @@ let
     # bigger server type (server_type in ../terraform/main.tf) would.
     laudate-plutum = {
       repository = "RobertvBraam/laudate-plutum";
-      count = 2;
+      # One runner: the disk does not hold two (minFreeGB below has the sum).
+      # TODO: so the jobs of its CI runs wait for each other, and a busy day's
+      # work takes longer. A server with a bigger disk and more cores would
+      # carry the second one again.
+      count = 1;
+      maxKeptGB = 18;
       labels = [ "laudate-plutum" ];
       volumes = [
-        "work:/_work"
         "toolcache:/opt/hostedtoolcache"
         "cache:/root/.cache"
         "rustup:/root/.rustup"
@@ -58,6 +64,15 @@ let
   # never get a job. Something that raises the pin by itself would remove the
   # chore (table-tab's Dependabot does it for the laptops' compose file).
   runnerImage = "myoung34/github-runner:2.338.2-ubuntu-resolute";
+
+  # What has to be free on the disk before a runner takes a job: what the
+  # biggest job, a Rust build, writes on top of what its runner keeps.
+  # TODO: the sum that makes the runners fit is done by hand, from what the
+  # server used on 2026-12-22 and 2026-12-23. The disk holds 75 GB: the system
+  # takes 13, two TableTab runners keep 13 each and write 3 more in a job, and
+  # one Laudate Plutum runner keeps 18 and writes 10 more. That is 73. Another
+  # runner or a higher maxKeptGB has to fit in it.
+  minFreeGB = 10;
 
   # Where failures, the hourly sign of life and the host metrics go: TableTab's
   # SigNoz.
@@ -139,10 +154,13 @@ let
           environment = {
             REPOSITORY = runner.repository;
             RUNNER_USER = userOf runner;
+            RUNNER_HOME = config.users.users.${userOf runner}.home;
             RUNNER_NAME = unitOf runner;
             RUNNER_LABELS = lib.concatStringsSep "," runner.labels;
             RUNNER_VOLUMES = lib.concatStringsSep " " runner.volumes;
             RUNNER_IMAGE = runnerImage;
+            MAX_KEPT_GB = toString runner.maxKeptGB;
+            MIN_FREE_GB = toString minFreeGB;
           };
           serviceConfig = {
             EnvironmentFile = tokenFile;
