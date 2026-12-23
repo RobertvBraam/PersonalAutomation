@@ -204,6 +204,14 @@ in
     };
   };
 
+  # The root filesystem follows the disk. A bigger server type brings a bigger
+  # disk (../terraform/main.tf), and the layout above sets the size only when
+  # the system is installed. At every boot the root partition grows to the end
+  # of the disk and the filesystem to the end of the partition, which changes
+  # nothing when they already reach it.
+  boot.growPartition = true;
+  fileSystems."/".autoResize = true;
+
   # The volume gets a name that does not carry its Hetzner id, so a replaced
   # volume needs no change here. An empty one is formatted on its first mount.
   # Without the volume the machine still boots and takes SSH, and the runner
