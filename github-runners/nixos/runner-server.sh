@@ -112,8 +112,8 @@ run_one_job() {
   exec docker run --rm --name "$RUNNER_NAME" --network host --volume "$socket:/var/run/docker.sock" "${mounts[@]}" --env JITCONFIG --env RUNNER_ALLOW_RUNASROOT=1 --env RUNNER_MANUALLY_TRAP_SIG=1 --env "WORK=$work" --entrypoint /bin/sh "$RUNNER_IMAGE" -c 'rm -rf "$WORK" && exec /actions-runner/run.sh --jitconfig "$JITCONFIG"'
 }
 
-# Sends one span to SigNoz. No alert rule reads these spans yet: see the TODO
-# at otlpEndpoint in configuration.nix.
+# Sends one span to SigNoz, where two alert rules filter on its names
+# (CLAUDE.md).
 send_span() {
   local now trace span
   now="$(date +%s%N)"
