@@ -43,6 +43,25 @@ The `CmderConfig.xml` file can be imported into the Cmder application and contai
 - Git aliases
 - Chocolatey aliases
 - Some other handy personal aliases
+## Claude Code
+`claude/settings.json` holds the Claude Code plugins. For each one it says where to get it (`extraKnownMarketplaces`, not needed for Anthropic's own catalogue) and whether it is on everywhere (`enabledPlugins`).
+
+| Plugin | Comes from | On |
+|---|---|---|
+| ponytail | `DietrichGebert/ponytail` | everywhere |
+| mattpocock-skills | Anthropic's own catalogue | everywhere |
+| humanizer | `blader/humanizer` | everywhere |
+| nano-banana | `jakubcurik/nano-banana` | everywhere |
+| impeccable | `pbakaus/impeccable` | per repository |
+
+- On a new computer, copy it into place before the first start: `New-Item -ItemType Directory -Force $env:USERPROFILE\.claude; Copy-Item claude\settings.json $env:USERPROFILE\.claude\settings.json`
+- On a computer that already has settings, merge the `extraKnownMarketplaces` and `enabledPlugins` keys by hand instead. A copy replaces the whole file.
+- Impeccable is registered here but enabled per repository, in that repository's own `.claude/settings.json`. A clone of such a repository offers to install it when the folder is trusted.
+- The file does not follow the live settings by itself. After adding a plugin with `/plugin`, add it here too.
+### Costs
+- **Impeccable's design check** after each edit is a local program with fixed rules: no AI, no API cost. It takes about 0.3 seconds per file (1.9 seconds for a 61-file website).
+- **Impeccable's screenshots** stay on the computer and cost no money, but every one the agent reads costs tokens. Impeccable has no setting that caps how many it takes.
+- **Generated pictures** come from nano-banana, which shows the price before every call and can keep a daily limit.
 ## GitHub runners
 A Hetzner Cloud server on NixOS that runs the GitHub Actions runners for TableTab and Laudate Plutum (Terraform for the server, a Nix flake for the system). See [github-runners/README.md](github-runners/README.md) for daily use and how to set it up again.
 ## Home network
