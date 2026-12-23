@@ -133,7 +133,7 @@ tidy() {
 # Sets `access` to what a job may use of the daemon its container runs on. A full
 # runner hands it over, and shares its network: only then does a job reach on
 # 127.0.0.1 a port that a container it started publishes. A light one keeps the
-# daemon to itself and has a network of its own, so its jobs run beside any other.
+# daemon to itself and has a network of its own, so its job runs beside the full one.
 set_access() {
   case "$RUNNER_KIND" in
     full) access=(--network host --volume "$socket:/var/run/docker.sock") ;;

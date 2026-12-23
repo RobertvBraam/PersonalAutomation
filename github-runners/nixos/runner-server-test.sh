@@ -25,7 +25,7 @@ new_server() {
   mkdir -p "$server"/{bin,state,job,waiting,run,home}
   local name kind
   for name in blue green; do
-    for kind in "" -light-1 -light-2; do
+    for kind in "" -light; do
       echo "github-runner-$name$kind.service owner/$name $name${kind:+-light} runner-$name $server/home 10" >>"$server/runners"
       echo inactive >"$server/state/github-runner-$name$kind"
     done
@@ -128,12 +128,12 @@ expect "with every place taken GitHub is not asked" "blue green 0" "$(runners_up
 new_server
 jobs_wait blue blue blue-light blue-light
 one_round
-expect "a repository that is alone gets every place, and no more than that" "blue blue-light-1" "$(runners_up)"
+expect "a repository that is alone gets every place, and no more than that" "blue blue-light" "$(runners_up)"
 
 new_server
 jobs_wait blue blue-light blue-light blue-light
 one_round
-expect "two light jobs of one repository run side by side" "blue-light-1 blue-light-2" "$(runners_up)"
+expect "two light jobs of one repository never run at the same time" "blue-light" "$(runners_up)"
 
 new_server
 jobs_wait blue blue blue blue
@@ -144,7 +144,7 @@ new_server
 jobs_wait blue blue blue-light blue-light
 jobs_wait green green-light
 one_round
-expect "two repositories with waiting jobs get a place each" "blue green-light-1" "$(runners_up)"
+expect "two repositories with waiting jobs get a place each" "blue green-light" "$(runners_up)"
 
 new_server
 jobs_wait blue blue-light blue-light blue-light blue-light
@@ -155,9 +155,9 @@ expect "a repository without a runner goes before one with a long queue" "blue g
 
 new_server
 jobs_wait blue blue-light
-is_up_without_a_job_since blue-light-1 now
+is_up_without_a_job_since blue-light now
 one_round
-expect "a runner that is about to take the waiting job is not joined by a second" "blue-light-1" "$(runners_up)"
+expect "a runner that is about to take the waiting job is not joined by a second" "blue-light" "$(runners_up)"
 
 new_server
 jobs_wait blue ubuntu-latest
@@ -194,7 +194,7 @@ runs_a_job green
 echo 12 >"$server/free"
 echo 9GB >"$server/written"
 one_round
-expect "what the running job has written already needs no room again" "blue-light-1 green" "$(runners_up)"
+expect "what the running job has written already needs no room again" "blue-light green" "$(runners_up)"
 
 new_server
 jobs_wait blue blue-light

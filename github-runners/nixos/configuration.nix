@@ -22,8 +22,10 @@ let
   #   full   one per repository, for `runs-on: <label>`. Its job can use Docker
   #          and any port. There is one, because what such a job starts has fixed
   #          names and ports, so two of them on one daemon would collide.
-  #   light  maxJobs per repository, for `runs-on: <label>-light`. Its job has
-  #          no Docker and a network of its own, so it runs beside any other.
+  #   light  one per repository, for `runs-on: <label>-light`. Its job has no
+  #          Docker and a network of its own, so it runs beside the full one.
+  #          There is one, because a job may keep its build folder in a cache,
+  #          and two jobs in one build folder break each other.
   # `volumes` are named volumes of the daemon: what a job should find again in
   # the next one. The workspace is not one of them: it is removed after every
   # job. `jobGB` is what the biggest job writes to the disk on top of them.
@@ -111,29 +113,25 @@ let
   # Every runner: its repository's entry plus a name, a kind and the label its
   # jobs ask for.
   runners = lib.concatLists (
-    lib.mapAttrsToList (
-      name: cfg:
-      [
-        (
-          cfg
-          // {
-            inherit name;
-            user = "runner-${name}";
-            kind = "full";
-          }
-        )
-      ]
-      ++ map (
-        number:
+    lib.mapAttrsToList (name: cfg: [
+      (
         cfg
         // {
-          name = "${name}-light-${toString number}";
+          inherit name;
+          user = "runner-${name}";
+          kind = "full";
+        }
+      )
+      (
+        cfg
+        // {
+          name = "${name}-light";
           user = "runner-${name}";
           kind = "light";
           label = "${cfg.label}-light";
         }
-      ) (lib.range 1 maxJobs)
-    ) repositories
+      )
+    ]) repositories
   );
   users = map (name: "runner-${name}") (lib.attrNames repositories);
   unitOf = runner: "github-runner-${runner.name}";
