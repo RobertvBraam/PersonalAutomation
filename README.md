@@ -9,7 +9,7 @@ It is for the engineer who owns these repositories, and for anyone, human or ass
 | `WAYS-OF-WORKING.md` | The practices that proved themselves in one repository hold in all of them, and a new project has them from its first commit. Every change ships under the name of the engineer who is responsible for it. |
 | `REPOSITORIES.md` | Every computer builds its own index of the repositories cloned on it, so a session knows what each one is for without opening them all, and no list of them is published. |
 | `plugins/dev-loop/` | The agents that build software (developer, reviewer, designer, architect, auditor) play the same roles, by the same practices, in every repository, and a new project has them from its first Issue. |
-| Machine setup (`Chocolatey.config`, `wsl/`, `.wezterm.lua`, `aliases`, `.gitconfig`) | A new Windows computer is ready for work by installing from these files, not by remembering what the last one had. |
+| Machine setup (`Chocolatey.config`, `wsl/`, `chrome/`, `.wezterm.lua`, `aliases`, `.gitconfig`) | A new Windows computer is ready for work by installing from these files, not by remembering what the last one had. |
 | `home-network/` | Every device in the house is private and free of ads and trackers, without setting anything up on the device. |
 | `github-runners/` | CI runs at any hour without a laptop that has to stay awake, on a server that starts clean every night. |
 ### Using it
@@ -26,7 +26,7 @@ It is for the engineer who owns these repositories, and for anyone, human or ass
 ## Chocolatey
 - Install Chocolatey by running the following command in Powershell: `Set-ExecutionPolicy Bypass -Scope Process -Force; iex ((New-Object System.Net.WebClient).DownloadString('https://chocolatey.org/install.ps1'))`
 - Download this repository (on GitHub: Code, Download ZIP) and open an administrator PowerShell in its folder
-- To set up a new computer, run: `choco install Chocolatey.config -y; powershell -ExecutionPolicy Bypass -File wsl\set-limits.ps1`. It installs all packages and then limits WSL (see below)
+- To set up a new computer, run: `choco install Chocolatey.config -y; powershell -ExecutionPolicy Bypass -File wsl\set-limits.ps1; powershell -ExecutionPolicy Bypass -File chrome\install-blank-password-guard.ps1`. It installs all packages, limits WSL and keeps browser tests from locking the Windows account (see below)
 - To install only the packages: `choco install Chocolatey.config -y`
 - For listing all installed packages: `choco list`
 - For finding a new package: `choco find YOURPACKAGENAME`
@@ -37,6 +37,15 @@ Docker Desktop runs inside WSL, the Linux machine within Windows. Without limits
 - The new computer command above runs it. To run it alone: `powershell -ExecutionPolicy Bypass -File wsl\set-limits.ps1`
 - It adds `memory` and `processors` to `%USERPROFILE%\.wslconfig`. Limits that are already there and all other settings stay as they are, so it is safe to run again. For other limits, change the numbers in that file.
 - The limits apply after WSL restarts: `wsl --shutdown`, then start Docker Desktop again. This stops every container and WSL distribution, so finish running builds first.
+## Browser tests and the Windows lockout
+On a profile folder it has never used, Chrome tests whether the Windows password is blank by signing in with an empty one. Windows counts that as a failed sign-in, and ten of them within ten minutes lock the account for ten minutes. A browser test or a screenshot script starts Chrome on a new profile every time, so a busy hour of them locks you out of your own computer.
+- `chrome\blank-password-guard.cjs` writes Chrome's own answer into a new profile before the browser starts, so Chrome does not ask. It is loaded into every Node process and acts on any browser Node starts with a profile folder, which is how Playwright, Puppeteer and chrome-launcher start theirs.
+- The new computer command above installs it. To run it alone: `powershell -ExecutionPolicy Bypass -File chrome\install-blank-password-guard.ps1`
+- It copies the guard to `%USERPROFILE%\.chrome-blank-password-guard.cjs` and adds a `--require` for it to the `NODE_OPTIONS` of your account. What is already in `NODE_OPTIONS` stays, so it is safe to run again. Run it again after the guard changes.
+- Programs read `NODE_OPTIONS` when they start: restart open terminals, editors and Claude Code.
+- Every Node program loads that file from then on. If it is deleted they all stop with `Cannot find module`: run the script again, or take the `--require` out of `NODE_OPTIONS` (Windows Settings, "Edit environment variables for your account").
+- A browser started another way (from Python, Bun or a WebDriver server) still makes the check. Playwright's bundled headless browser never makes it, with or without the guard.
+- To see how many failed sign-ins the account has now: `([ADSI]("WinNT://./$env:USERNAME,user")).BadPasswordAttempts.Value`
 ## Cmder
 The `CmderConfig.xml` file can be imported into the Cmder application and contains the following:
 - Preferred console settings
