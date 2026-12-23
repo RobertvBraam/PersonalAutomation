@@ -24,7 +24,10 @@ let
       # of its own, a machine with more cores, or fewer browsers per gate would
       # fix it.
       count = 2;
-      labels = [ "tabletab" ];
+      labels = [
+        "tabletab"
+        "tabletab-server"
+      ];
       volumes = [
         "work:/_work"
         "toolcache:/opt/hostedtoolcache"
