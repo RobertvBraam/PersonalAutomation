@@ -1,6 +1,6 @@
 # GitHub runners
 
-One Hetzner Cloud server on NixOS that runs the GitHub Actions runners for [TableTab](https://github.com/RobertvBraam/table-tab) and Laudate Plutum, so their CI does not wait for a laptop to be awake. It can serve more repositories: each is an entry in a list. Every job gets a fresh container, on a Docker daemon that belongs to its runner alone and has no root on the server.
+One Hetzner Cloud server on NixOS that runs the GitHub Actions runners for [TableTab](https://github.com/RobertvBraam/table-tab) and Laudate Plutum, so their CI does not wait for a laptop to be awake. It can serve more repositories: each is an entry in a list. Every job gets a fresh container, on a Docker daemon that belongs to its repository alone and has no root on the server.
 
 | Part | What it is |
 |---|---|
@@ -8,16 +8,19 @@ One Hetzner Cloud server on NixOS that runs the GitHub Actions runners for [Tabl
 | Volume | `github-runner-persist`, 10 GB, EUR 0.57 a month, mounted at `/persist`. The one disk a reinstall or a new server leaves alone. It holds the runners' GitHub token |
 | `terraform/` | Claims the server and the volume: a stock image, the admin SSH key and a firewall that lets only SSH and ping in. State is in Azure Storage |
 | `nixos/` | The system that replaces the stock image: `configuration.nix` with the list of repositories, and `runner-server.sh`, the script its units run |
-| Runners | Two for TableTab, labelled `tabletab`, next to whatever runs on a laptop, and two for Laudate Plutum, labelled `laudate-plutum`. GitHub gives a job to any idle one with the label it asks for |
+| Runners | At most two jobs run at a time, from all repositories together. TableTab's jobs ask for `tabletab`, next to whatever runs on a laptop, and Laudate Plutum's for `laudate-plutum`. A job without Docker or fixed ports can ask for the same label with `-light` behind it |
 
 ## How it works
 
 Nothing here ever stops a runner that is running a job, and nothing from a repository runs outside a runner container.
 
-- **A repository is an entry in a list** (`repositories` in `nixos/configuration.nix`): its name, how many runners, their labels, and the volumes a job should find again in the next one. Each runner is an unprivileged user on the server with a Docker daemon of its own.
-- **A runner takes one job.** `github-runner-<repository>-<number>.service` asks GitHub for a registration that is good for one job, starts a fresh container with it on its own daemon, and starts again when the job is done. What the job before left running is removed first, and so is its workspace; the volumes stay.
+- **A repository is an entry in a list** (`repositories` in `nixos/configuration.nix`): its name, its label, and the volumes a job should find again in the next one. Each repository is an unprivileged user on the server with a Docker daemon of its own, so all its jobs share one set of images and caches.
+- **Two jobs at a time, whichever repository they are from** (`maxJobs`). Every 20 seconds, while a place is free, `runner-server-dispatch` asks GitHub which jobs wait and starts a runner for one. A repository without a running job goes first, so a long queue in one never holds up the other for more than a job. A repository that is alone gets both places, one for each kind of runner (below).
+- **Two kinds of runners.** `github-runner-<repository>` is the full one: its job can use Docker and any port. There is one per repository, because what such jobs start has fixed names and ports and two of them would collide. `github-runner-<repository>-light` has no Docker and a network of its own, so its job runs next to the full one and shares the same caches. There is one of those too: a job may keep its build folder in a cache, and two jobs in one build folder break each other. A workflow picks one with its label: `runs-on: laudate-plutum` or `runs-on: laudate-plutum-light`.
+- **A runner takes one job.** It asks GitHub for a registration that is good for one job, starts a fresh container with it, and goes down when the job is done. The job's container and workspace are removed right after it, and so are the images a newer build replaced. The caches stay until the night. A runner that got no job within three minutes goes down too.
+- **No cache makes room for another.** The disk holds every repository's caches and two jobs next to them (the sum is at `maxJobs`). An image builder (`docker buildx`) keeps 10 GB of layers and drops the ones used longest ago first. When a job would not fit next to the running one it waits for that one to end, and when it does not fit with nothing running, the dispatcher fails and says so.
 - **The token stays with root.** Only the one-job registration enters a container. A job can read it, and it is worth nothing once that job is over.
-- **A job can start containers of its own**, on its runner's daemon. They run as that runner's user and share its network, so `127.0.0.1` is the job's own, as on a GitHub-hosted runner: two jobs that listen on the same port do not meet. They reach nothing of the server's and nothing of another runner's.
+- **A job on a full runner can start containers of its own**, on its repository's daemon. They run as that repository's user and share its network, so the job reaches them on `127.0.0.1`, as on a GitHub-hosted runner. They reach nothing of the server's and nothing of another repository's.
 - **A runner that fails stays down and says so.** A runner, the hourly check, the nightly build and the nightly clean start each send a span to SigNoz when they fail, where they wait for an alert rule: none reads them yet, so a failure shows only in SigNoz's traces (Known shortcuts). Every hour `runner-server-check` starts the failed runners again and sends a sign of life.
 - **Every night at 04:00 in Japan** (19:00 UTC) the server starts clean. It builds its newest system from this repository's `master` on the newest commit of the NixOS release branch. Then it takes the runners down one by one: it deletes an idle runner's registration, which GitHub refuses while a job is assigned to it, and only then stops it. It waits up to two hours for the busy ones, removes every container, image and volume, and reboots into the new system. A build that fails leaves the machine as it was, and a job that outlasts the two hours skips that night.
 - **Routing is the repository's.** A job lands here when its `runs-on` names a label of these runners. For TableTab that is the repository variables `RUNNER_LABEL` and `GATE_RUNNER_LABEL`, both `tabletab`, and for Laudate Plutum the repository variable `RUNNER_LABEL`, `laudate-plutum`. The server never reads or changes them.
@@ -40,18 +43,19 @@ Host github-runner
 | What | Command |
 |---|---|
 | The runners, and whether one failed | `ssh github-runner "systemctl status 'github-runner-*' --no-pager"` |
-| What a runner printed | `ssh github-runner "journalctl -u github-runner-table-tab-1 -n 50 --no-pager"` |
+| What a runner printed | `ssh github-runner "journalctl -u github-runner-table-tab -n 50 --no-pager"` |
+| Why a job does or does not get a runner | `ssh github-runner "journalctl -u runner-server-dispatch -n 50 --no-pager"` |
 | Did the last hourly check work, and when is the next | `ssh github-runner "systemctl status runner-server-check.service runner-server-check.timer"` |
 | How last night went | `ssh github-runner "journalctl -u nixos-upgrade -u runner-server-maintenance --since yesterday --no-pager"` |
-| A runner's containers | `ssh github-runner 'docker -H unix:///run/user/$(id -u runner-table-tab-1)/docker.sock ps'` |
+| A repository's containers | `ssh github-runner 'docker -H unix:///run/user/$(id -u runner-table-tab)/docker.sock ps'` |
 | Is the volume mounted | `ssh github-runner "findmnt /persist"` |
 | Is the metrics export running, and what it printed | `ssh github-runner "systemctl status opentelemetry-collector; journalctl -u opentelemetry-collector -n 30 --no-pager"` |
-| Start the failed runners again now | `ssh github-runner "systemctl start runner-server-check"` |
+| Let the failed runners try again now | `ssh github-runner "systemctl start runner-server-check"` |
 | Clean start now: wait for jobs, wipe, reboot | `ssh github-runner "systemctl start --no-block runner-server-maintenance"` |
 | The whole night now: new system, then the clean start | `ssh github-runner "systemctl start --no-block nixos-upgrade"` |
 | Apply a merged change to `nixos/` now, without a reboot | `ssh github-runner "nixos-rebuild switch --refresh --flake 'github:RobertvBraam/PersonalAutomation?dir=github-runners/nixos#github-runner'"` |
 
-A change applied by hand reaches a runner when it starts its next job, never under a running one. There are two exceptions, so let the night do these: a change that takes a runner away (a lower `count`, a repository removed) stops that runner at once, job or not, and a change to Docker itself (a new version, its settings) restarts every runner's Docker with the job in it.
+A change applied by hand reaches a runner when it starts its next job, never under a running one. There are two exceptions, so let the night do these: a change that takes a runner away (a repository removed or renamed) stops that runner at once, job or not, and a change to Docker itself (a new version, its settings) restarts every runner's Docker with the job in it.
 
 What GitHub sees, from the laptop:
 
@@ -66,8 +70,9 @@ A runner is away from that list for a few seconds between two jobs: it registers
 | To change | Edit |
 |---|---|
 | Which repositories | An entry in `repositories` in `nixos/configuration.nix`. The token must cover it (step 1), and its workflows must ask for one of its `labels` |
-| How many jobs of a repository run at once | Its `count` |
-| What a job finds again in the next one on the same runner | Its `volumes` |
+| How many jobs run at once, all repositories together | `maxJobs` in `nixos/configuration.nix`. The disk has to hold them: the sum is written there |
+| How much a job of a repository can write to the disk | Its `jobGB`, with the same sum |
+| What a job finds again in the next one of its repository | Its `volumes` |
 | The runner image and version | `runnerImage` in `nixos/configuration.nix` |
 | Where failures and the host metrics go | `otlpEndpoint` in `nixos/configuration.nix` |
 | How long the night waits for running jobs | `drainPatienceMinutes` in `nixos/configuration.nix` |
@@ -90,7 +95,7 @@ Neither token goes into this repository. Both are stored as user environment var
   ```powershell
   [Environment]::SetEnvironmentVariable('HCLOUD_TOKEN', '<token>', 'User')
   ```
-- **GitHub**: a [fine-grained token](https://github.com/settings/personal-access-tokens/new) for the repositories in the list and no other, with Administration: Read and write (to register runners and remove their registrations) and nothing else.
+- **GitHub**: a [fine-grained token](https://github.com/settings/personal-access-tokens/new) for the repositories in the list and no other, with Administration: Read and write (to register runners and remove their registrations), Actions: Read-only (to see which jobs wait), and nothing else.
   ```powershell
   [Environment]::SetEnvironmentVariable('TABLETAB_RUNNER_TOKEN', '<token>', 'User')
   ```
@@ -199,13 +204,14 @@ ssh-keygen -R <address>
 
 ## Good to know
 
-- **A job has no root here.** It runs as its runner's user. It reaches that runner's images and volumes, and through those the next job on the same runner, until the night removes them. It reaches nothing else on the server: not the token, not root's files, not another runner's containers or ports.
+- **A job has no root here.** It runs as its repository's user. It reaches that repository's caches, and through those its next jobs, until the night removes them. On a full runner it also reaches the repository's Docker, and through that a light job running next to it. It reaches nothing else on the server: not the token, not root's files, not another repository's containers, caches or ports.
 - **Deploy jobs run here too.** Every TableTab job routes by label, so the Azure and Terraform credentials of a deploy pass through this machine, inside a runner's container (table-tab's `ci-runners` skill, "What the user should know").
 - **A container a job starts does not see the job's files**: the workspace lives in the runner's container, not on the server. So a workflow's `container:` and `services:` and Docker container actions are not expected to work, and were not tried.
-- **A port a job listens on or publishes** (TableTab's backend, its screenshot browser) exists in its runner's network only. It does not answer on the server itself or in another runner, so two runners can use the same port at once.
+- **A port a job listens on or publishes** (TableTab's backend, its screenshot browser) exists in its repository's network only, and for a light job in its own. It does not answer on the server itself or in another repository, so two repositories can use the same port at once.
 - **A runner's traffic goes through a network in user space** (slirp4netns), not straight through the server's own. That costs little: a 100 MB download took 0.24 seconds there against 0.19 on the server itself.
 - **Each runner keeps its own images and caches**, about 7 GB of images for one TableTab runner, and each downloads them again after the night.
 - **The runners share the CPU evenly**, each being a user of its own. All of them together stand one to one against the server's own services, so a job cannot starve SSH or the hourly check.
+- **Repositories share no Docker, on purpose.** A job on a full runner controls its Docker, so with one Docker for all, a job of one repository could read the deploy secrets of another.
 - **A failed runner is away for up to an hour.** It reports once, and the hourly check starts it again.
 - **A job longer than two hours blocks that night's clean start** and reports that night as failed, and the runners that were idle stay down while the night waits. TableTab's weekly mutation run is one: it starts on Friday at 17:23 UTC, before the night does.
 - **Only IPv4 is configured.** The runners dial out and nothing dials in but SSH.
@@ -223,6 +229,8 @@ ssh-keygen -R <address>
 - A Laudate Plutum CI run is four jobs, two of them Rust builds. With TableTab busy at the same time the 4 vCPUs cannot keep it under its 10 minute target. A bigger server type (`server_type` in `terraform/main.tf`) would.
 - Images and volumes stay between the jobs of one runner, so a job can leave a changed image or cache for the next one, until the night removes them.
 - A failed runner waits for the hourly check before it starts again.
+- The sum that makes the caches and the jobs fit the disk is done by hand (`maxJobs`), so another repository or a higher number has to be checked against it.
+- Two jobs that start together on an empty cache, the first ones after the night, can both install the same tool into it.
 - Taking a runner down rests on GitHub refusing to delete the registration of a busy runner, which GitHub does not document as a guarantee. The look for a running job afterwards does not catch a job assigned in the same second.
 - No alert rule reads the failure spans or the hourly sign of life yet, so a failed runner shows only in SigNoz's traces and nobody is told. Two rules in table-tab's SigNoz rules, one on a failed span and one on two hours without any, would post them to Slack.
 - The versioning and the delete lock on the state's storage account were set by hand (step 1), because no Terraform owns that account. An account that is created again comes back without them.
