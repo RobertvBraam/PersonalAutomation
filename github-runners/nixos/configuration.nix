@@ -7,12 +7,31 @@
 }:
 
 let
-  # The repositories this machine runs jobs for, each with `count` runners. A
-  # runner is an unprivileged user with a Docker daemon of its own, and takes
-  # one job at a time in a fresh container on that daemon. `labels` are what a
-  # workflow's `runs-on` asks for. `volumes` are named volumes of the runner's
-  # daemon: what a job should find again in the next one on that runner. The
-  # job's workspace is /_work/<runner>, removed before every job.
+  # How many jobs run on this machine at the same time, from all repositories
+  # together. A repository with waiting jobs gets a place before one that
+  # already has a job running, and alone it gets every place.
+  # TODO: the disk holds two by a sum done by hand. In GB, the system takes 13,
+  # TableTab's images and caches 10, Laudate Plutum's 18, and two jobs write 10
+  # each: 61 of the 75. A higher number, or another repository, has to fit in it.
+  maxJobs = 2;
+
+  # The repositories this machine runs jobs for. Each has an unprivileged user
+  # with a Docker daemon of its own, and so one set of images and caches that
+  # all its jobs share. Two kinds of runners take its jobs, one job at a time in
+  # a fresh container on that daemon:
+  #   full   one per repository, for `runs-on: <label>`. Its job can use Docker
+  #          and any port. There is one, because what such a job starts has fixed
+  #          names and ports, so two of them on one daemon would collide.
+  #   light  one per repository, for `runs-on: <label>-light`. Its job has no
+  #          Docker and a network of its own, so it runs beside the full one.
+  #          There is one, because a job may keep its build folder in a cache,
+  #          and two jobs in one build folder break each other.
+  # `volumes` are named volumes of the daemon: what a job should find again in
+  # the next one. The workspace is not one of them: it is removed after every
+  # job. `jobGB` is what the biggest job writes to the disk on top of them.
+  # TODO: two jobs that start at the same time on an empty cache, the first ones
+  # after the night, can both install the same tool into it. The tools guard
+  # against that with locks, except setup-node and setup-dotnet.
   repositories = {
     table-tab = {
       repository = "RobertvBraam/table-tab";
@@ -23,10 +42,9 @@ let
       # design and with the one before it. One runner for the gate under a label
       # of its own, a machine with more cores, or fewer browsers per gate would
       # fix it.
-      count = 2;
-      labels = [ "tabletab" ];
+      label = "tabletab";
+      jobGB = 3;
       volumes = [
-        "work:/_work"
         "toolcache:/opt/hostedtoolcache"
         "cache:/root/.cache"
         "nuget:/root/.nuget"
@@ -41,10 +59,9 @@ let
     # bigger server type (server_type in ../terraform/main.tf) would.
     laudate-plutum = {
       repository = "RobertvBraam/laudate-plutum";
-      count = 2;
-      labels = [ "laudate-plutum" ];
+      label = "laudate-plutum";
+      jobGB = 10;
       volumes = [
-        "work:/_work"
         "toolcache:/opt/hostedtoolcache"
         "cache:/root/.cache"
         "rustup:/root/.rustup"
@@ -58,6 +75,15 @@ let
   # never get a job. Something that raises the pin by itself would remove the
   # chore (table-tab's Dependabot does it for the laptops' compose file).
   runnerImage = "myoung34/github-runner:2.338.2-ubuntu-resolute";
+
+  # What a builder that a job starts (docker buildx) keeps of its layers. It
+  # drops the ones used longest ago first, so what the last builds used stays:
+  # one Laudate Plutum image is 6 GB of layers.
+  buildkitConfig = pkgs.writeText "buildkitd.toml" ''
+    [worker.oci]
+      gc = true
+      maxUsedSpace = "10GB"
+  '';
 
   # Where failures, the hourly sign of life and the host metrics go: TableTab's
   # SigNoz.
@@ -80,15 +106,40 @@ let
   # repository of another owner needs a token file of its own.
   tokenFile = "${persist}/token.env";
 
-  # Every runner: its repository's entry plus a name of its own, table-tab-1.
+  # Every runner: its repository's entry plus a name, a kind and the label its
+  # jobs ask for.
   runners = lib.concatLists (
-    lib.mapAttrsToList (
-      name: cfg: map (number: cfg // { name = "${name}-${toString number}"; }) (lib.range 1 cfg.count)
-    ) repositories
+    lib.mapAttrsToList (name: cfg: [
+      (
+        cfg
+        // {
+          inherit name;
+          user = "runner-${name}";
+          kind = "full";
+        }
+      )
+      (
+        cfg
+        // {
+          name = "${name}-light";
+          user = "runner-${name}";
+          kind = "light";
+          label = "${cfg.label}-light";
+        }
+      )
+    ]) repositories
   );
-  userOf = runner: "runner-${runner.name}";
+  users = map (name: "runner-${name}") (lib.attrNames repositories);
   unitOf = runner: "github-runner-${runner.name}";
-  runnerUnits = map (runner: "${unitOf runner}.service") runners;
+
+  # The runners as runner-server.sh reads them (read_runners).
+  runnerList = pkgs.writeText "runners" (
+    lib.concatMapStrings (runner: ''
+      ${unitOf runner}.service ${runner.repository} ${runner.label} ${runner.user} ${
+        config.users.users.${runner.user}.home
+      } ${toString runner.jobGB}
+    '') runners
+  );
 
   run = mode: "${pkgs.bash}/bin/bash ${./runner-server.sh} ${mode}";
   reportFailure = [ "runner-server-report@%N.service" ];
@@ -106,6 +157,8 @@ let
     environment = {
       HOME = "/run/runner-server";
       OTLP_ENDPOINT = otlpEndpoint;
+      RUNNER_LIST = "${runnerList}";
+      MAX_JOBS = toString maxJobs;
     };
     serviceConfig = {
       RuntimeDirectory = "runner-server";
@@ -114,37 +167,37 @@ let
     };
   };
 
-  # One runner. It ends with its job and starts again for the next one. A
-  # changed definition is not applied under a running job: it takes effect when
-  # the runner starts again. A runner that is stopped ends with code 143, which
-  # is not a failure.
+  # One runner. The dispatcher starts it when a job waits, and it ends with that
+  # job. A changed definition is not applied under a running job: it takes
+  # effect when the runner starts again. A runner that is stopped ends with code
+  # 143, which is not a failure. Removing a big workspace can take a while.
   runnerService =
     runner:
     lib.nameValuePair (unitOf runner) (
       lib.mkMerge [
         serverService
         {
-          description = "GitHub Actions runner for ${runner.repository}, one job per container";
-          wantedBy = [ "multi-user.target" ];
-          after = [ "network-online.target" ];
-          wants = [ "network-online.target" ];
+          description = "GitHub Actions runner (${runner.kind}) for ${runner.repository}, one job per container";
           onFailure = reportFailure;
           restartIfChanged = false;
           startLimitIntervalSec = 0;
           unitConfig.RequiresMountsFor = persist;
           environment = {
             REPOSITORY = runner.repository;
-            RUNNER_USER = userOf runner;
+            RUNNER_USER = runner.user;
             RUNNER_NAME = unitOf runner;
-            RUNNER_LABELS = lib.concatStringsSep "," runner.labels;
-            RUNNER_VOLUMES = lib.concatStringsSep " " runner.volumes;
+            RUNNER_KIND = runner.kind;
+            RUNNER_LABEL = runner.label;
+            RUNNER_VOLUMES = lib.concatStringsSep " " (
+              runner.volumes ++ [ "${buildkitConfig}:/root/.docker/buildx/buildkitd.default.toml:ro" ]
+            );
             RUNNER_IMAGE = runnerImage;
           };
           serviceConfig = {
             EnvironmentFile = tokenFile;
             ExecStart = run "slot";
-            Restart = "on-success";
-            RestartSec = 2;
+            ExecStopPost = run "tidy";
+            TimeoutStopSec = "10min";
             SuccessExitStatus = 143;
           };
         }
@@ -229,31 +282,24 @@ in
     };
   };
 
-  # A runner's jobs run as its own user and reach nothing of root's and nothing
-  # of another runner's: not the token, not its containers, not its ports. The
-  # user's manager starts at boot (linger) and runs that user's Docker daemon.
-  # A daemon per runner and not per repository, because a runner's container
-  # shares its daemon's network: two runners on one daemon would fight over the
-  # fixed ports TableTab's jobs listen on.
+  # A repository's jobs run as its own user and reach nothing of root's and
+  # nothing of another repository's: not the token, not its containers, not its
+  # ports. The user's manager starts at boot (linger) and runs that user's
+  # Docker daemon.
   # TODO: images and volumes stay between the jobs of one runner, so a job can
   # leave a changed image or cache for the next one, until the night removes
   # them. Removing them after every job would close that, at the price of a
   # pull and a cold cache per job.
-  users.groups = lib.listToAttrs (map (runner: lib.nameValuePair (userOf runner) { }) runners);
+  users.groups = lib.genAttrs users (_: { });
   users.users =
-    lib.listToAttrs (
-      map (
-        runner:
-        lib.nameValuePair (userOf runner) {
-          isSystemUser = true;
-          group = userOf runner;
-          home = "/var/lib/${userOf runner}";
-          createHome = true;
-          autoSubUidGidRange = true;
-          linger = true;
-        }
-      ) runners
-    )
+    lib.genAttrs users (user: {
+      isSystemUser = true;
+      group = user;
+      home = "/var/lib/${user}";
+      createHome = true;
+      autoSubUidGidRange = true;
+      linger = true;
+    })
     // {
       root.openssh.authorizedKeys.keyFiles = [ ./admin.pub ];
     };
@@ -371,13 +417,40 @@ in
         onFailure = reportFailure;
       };
 
+      # Everything waits for this one, so a call that fails does not take it down
+      # for an hour: it tries again every minute, and only the tenth failure in
+      # half an hour is reported and left to the hourly check. RestartMode
+      # "direct" keeps the ones before that from counting as a failed unit.
+      runner-server-dispatch = lib.mkMerge [
+        serverService
+        {
+          description = "Starts a runner for a waiting job, at most ${toString maxJobs} at a time";
+          wantedBy = [ "multi-user.target" ];
+          after = [ "network-online.target" ];
+          wants = [ "network-online.target" ];
+          onFailure = reportFailure;
+          startLimitIntervalSec = 1800;
+          startLimitBurst = 10;
+          unitConfig.RequiresMountsFor = persist;
+          environment.LOOK_EVERY_SECONDS = "20";
+          serviceConfig = {
+            EnvironmentFile = tokenFile;
+            ExecStart = run "dispatch";
+            Restart = "on-failure";
+            RestartMode = "direct";
+            RestartSec = 60;
+            WatchdogSec = "15min";
+            NotifyAccess = "all";
+          };
+        }
+      ];
+
       runner-server-check = lib.mkMerge [
         serverService
         {
-          description = "Hourly check of the runners: start the failed ones, report a sign of life";
+          description = "Hourly check of the runners: let the failed ones try again, report a sign of life";
           startAt = "hourly";
           onFailure = reportFailure;
-          environment.RUNNER_UNITS = lib.concatStringsSep " " runnerUnits;
           serviceConfig = {
             Type = "oneshot";
             ExecStart = run "check";
@@ -394,11 +467,7 @@ in
             RequiresMountsFor = persist;
             SuccessAction = "reboot";
           };
-          environment = {
-            RUNNER_UNITS = lib.concatStringsSep " " runnerUnits;
-            RUNNER_USERS = lib.concatStringsSep " " (map userOf runners);
-            DRAIN_PATIENCE_MINUTES = toString drainPatienceMinutes;
-          };
+          environment.DRAIN_PATIENCE_MINUTES = toString drainPatienceMinutes;
           serviceConfig = {
             Type = "oneshot";
             EnvironmentFile = tokenFile;
