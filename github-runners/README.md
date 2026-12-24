@@ -225,7 +225,7 @@ ssh-keygen -R <address>
 - The system finds the volume as "the Hetzner volume", which is right while the server has one. A second volume needs the rule in `nixos/configuration.nix` narrowed to this one's id.
 - The runner image is raised by hand. GitHub stops sending jobs to a runner version some weeks after a newer one is out, which shows as runners that are online and never get a job.
 - One token serves every repository, so they all belong to one owner.
-- Two runners take TableTab's gate, and two gates at once are more than the 4 vCPUs carry: both then fail their slowest tests on timeouts. A second entry in `repositories` with one runner and a label of its own, named by table-tab's `GATE_RUNNER_LABEL`, would keep it to one gate at a time.
+- One runner takes TableTab's gate, the full one, so a second gate waits for the first (two at once failed their slowest tests on timeouts). A gate can still share the machine with a job of another repository.
 - A Laudate Plutum CI run is four jobs, two of them Rust builds. With TableTab busy at the same time the 4 vCPUs cannot keep it under its 10 minute target. A bigger server type (`server_type` in `terraform/main.tf`) would.
 - Images and volumes stay between the jobs of one runner, so a job can leave a changed image or cache for the next one, until the night removes them.
 - A failed runner waits for the hourly check before it starts again.
