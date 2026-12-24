@@ -87,10 +87,6 @@ let
 
   # Where failures, the hourly sign of life and the host metrics go: TableTab's
   # SigNoz.
-  # TODO: no alert rule reads the failure spans yet, so a failed runner shows
-  # only in SigNoz's traces and nobody is told. Two rules in table-tab's
-  # infra/signoz-config/signoz-rules.tf, one on a failed span and one on two
-  # hours without any, would post them to Slack.
   otlpEndpoint = "https://otel.tabletab.app";
 
   # How long the nightly maintenance waits for running jobs before it gives up
