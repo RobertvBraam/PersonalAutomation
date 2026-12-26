@@ -105,6 +105,7 @@ Misconfiguration, a missing prerequisite or a failed validation stops: a non-zer
 - **End-to-end tests only for critical business flows**: two or three per feature or epic, named before the work starts, and at most 10 to 20 for a whole application, depending on its size. Everything else is a unit or integration test. A page, a language, a screen width, a layout or an animation is never a reason for an end-to-end test. Extend an existing flow before adding a new spec. A suite that grows past this makes every PR slow and flaky; the cost is the time the tests take, and a bigger machine is not the fix.
 - **Ask the engineer before writing a new end-to-end test.** Name the flow and why it is critical, and wait for their yes.
 - **Check every UI change in a real browser, and only what it touches**: the rest of the app needs no walk. Scroll through and screenshot each section and form the change touches, at desktop and phone width, and try the real interactions: typing, an invalid value, saving. Reading the page text or a screenshot of the top of the page is not a check.
+- **Browser tests and screenshot scripts use Playwright's bundled headless browser, never the installed Chrome**: no `channel: "chrome"`. On a new profile, Chrome on Windows signs in with an empty password to see whether the account has one. Windows counts each time as a failed sign-in, and ten within ten minutes lock the engineer out of the computer. When something only shows in the installed Chrome, keep one browser open instead of starting a new one per check.
 
 ### Fast pipelines
 
