@@ -1,6 +1,25 @@
 # Ways of working
 
-How work is done in every repository. "The engineer" below is the person who owns the work: they make the decisions, and every change ships under their name. Everything here holds for any project: it names no repository, product, host or account. A rule that is only true for one repository belongs in that repository's own CLAUDE.md, never here.
+How work is done in every repository. "The engineer" below is the person who owns the work: they make the decisions, and every change ships under their name. Everything here holds for any project: it names no repository, product, host or account. A rule that is only true for one repository belongs in that repository's own CLAUDE.md, never here. Where a plugin, a skill or a tool's default says something else, this file wins.
+
+## What comes first
+
+When two rules collide, the higher one wins:
+
+1. Nothing that cannot be undone happens without the engineer's yes.
+2. Nothing is called checked, matching or done when it was not checked.
+3. The engineer's attention is the scarcest thing: say it once, in plain words, and repair what your own change breaks without asking.
+4. A change serves the business case, or it gets challenged first.
+
+## Who decides
+
+A repository's own CLAUDE.md can set another rule for merging.
+
+| | What |
+|---|---|
+| **Decide alone, and say so** | Wording, naming, the level of a test, a fix inside the task. Tests that already failed. Whatever your own change or merge broke: a conflict in another PR, a branch or worktree it left behind |
+| **Ask first** | Merging a PR: a yes covers the PRs it names and no others. A new end-to-end test. A change that does not serve the business case. Someone else's `TODO: `. Deleting what you did not make |
+| **Never** | Applying infrastructure or deploying, not even with a yes: the pipeline does that after a merge, and your part ends at a reviewed plan and a PR. Pushing to a default branch. Adding attribution. Getting a refused action done another way |
 
 ## Every repository has a business case
 
