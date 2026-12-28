@@ -13,7 +13,7 @@ When two rules collide, the higher one wins:
 
 ## Who decides
 
-A repository's own CLAUDE.md can set another rule for merging.
+A repository's own CLAUDE.md can set another rule for merging. A yes in the chat settles what it names: do it, without asking again. Ask once more only when what you find differs from what was approved.
 
 | | What |
 |---|---|
