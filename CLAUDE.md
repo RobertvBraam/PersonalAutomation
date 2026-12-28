@@ -43,4 +43,4 @@ Test `wsl/set-limits.ps1` (runs it against throwaway profiles, never the real `.
 
 - Every deliberate shortcut is a `TODO: ` comment where it lives: `git grep -n "TODO: "` lists them.
 - Script errors go through `fail`, which prints a message saying what to do and exits non-zero.
-- Commit subjects are plain imperative sentences; PR titles follow Conventional Commits (`feat(home-network): ...`).
+- PR titles follow Conventional Commits (`feat(home-network): ...`). The repository only allows squash merges, so the title becomes the commit on `master`.
