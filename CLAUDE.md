@@ -22,7 +22,7 @@ The home repository: the ways of working that hold in every repository, how to i
 | `REPOSITORIES.md` | How to build the local index of repositories, `../INDEX.md` |
 | `.claude-plugin/marketplace.json`, `plugins/dev-loop/` | This repository as a plugin marketplace, and its one plugin: the agent roles and the dev loop every repository uses. Its `README.md` says how a repository adopts it and what its profile holds |
 | `Chocolatey.config` | Windows package list, installed with `choco install Chocolatey.config -y` |
-| `wsl/` | `set-limits.ps1` limits WSL and Docker to a share of the computer's memory and processors, in `%USERPROFILE%\.wslconfig`. It only adds what is missing |
+| `wsl/` | `set-limits.ps1` limits WSL and Docker to a share of the computer's memory and processors, in `%USERPROFILE%\.wslconfig`. It only adds what is missing. `clean-docker.ps1` deletes Docker volumes with build output that nobody used for a week and shrinks Docker's disk file, every day through a scheduled task that `-Install` makes |
 | `CmderConfig.xml` | Cmder (ConEmu) settings export, the old terminal setup |
 | `.wezterm.lua`, `aliases` | The move from Cmder: a WezTerm config, and the aliases as Cmder, Git and PowerShell versions |
 | `.gitconfig` | Personal Git config. The email is the placeholder `%SECRET%`; keep it that way |
@@ -38,6 +38,8 @@ The home repository: the ways of working that hold in every repository, how to i
 The commands for the network scripts and the runner server are in their own `CLAUDE.md`.
 
 Test `wsl/set-limits.ps1` (runs it against throwaway profiles, never the real `.wslconfig`): `powershell -ExecutionPolicy Bypass -File wsl\set-limits-test.ps1`
+
+Test `wsl/clean-docker.ps1` (needs Docker, uses throwaway volumes and never stops Docker, so it does not test the shrinking): `powershell -ExecutionPolicy Bypass -File wsl\clean-docker-test.ps1`
 
 ## Conventions
 

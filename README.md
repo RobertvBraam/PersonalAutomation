@@ -37,6 +37,16 @@ Docker Desktop runs inside WSL, the Linux machine within Windows. Without limits
 - The new computer command above runs it. To run it alone: `powershell -ExecutionPolicy Bypass -File wsl\set-limits.ps1`
 - It adds `memory` and `processors` to `%USERPROFILE%\.wslconfig`. Limits that are already there and all other settings stay as they are, so it is safe to run again. For other limits, change the numbers in that file.
 - The limits apply after WSL restarts: `wsl --shutdown`, then start Docker Desktop again. This stops every container and WSL distribution, so finish running builds first.
+## Cleaning up Docker
+Every project that builds in a container keeps its build output in a Docker volume, and nothing deletes it. Docker's disk file also never shrinks by itself, so old builds fill the computer until Docker stops working.
+- `wsl\clean-docker.ps1` deletes the volumes with build output that nobody read or wrote for a week, and then makes Docker's disk file smaller when that gives back 50 GB or more.
+- It recognises build output by the marker that Cargo (Rust) puts in its own folders. A volume with anything else, such as a database, is never touched.
+- A stopped container that still holds such a volume, and did not run that week, is deleted with it. What is inside that container and not in another volume or on Windows is then gone.
+- Making the disk file smaller stops Docker and every container until that is done. It waits for another day while a container without a restart policy or a Docker build is running, or while another WSL distribution is in use.
+- To let Windows run it every day at 4:00 while you are signed in, run this once, from the checkout on `master`: `powershell -ExecutionPolicy Bypass -File wsl\clean-docker.ps1 -Install`. When the computer was off at 4:00, it runs at the next chance. What it did is in `%USERPROFILE%\clean-docker.log`.
+- To see what it would delete, without deleting anything: `powershell -ExecutionPolicy Bypass -File wsl\clean-docker.ps1 -WhatIf`
+- To stop the daily run: `Unregister-ScheduledTask -TaskName 'Clean Docker'`
+- It needs no administrator. Docker limits its own build cache (`builder.gc` in `%USERPROFILE%\.docker\daemon.json`), and Windows Storage Sense cleans the Temp folder, so the script leaves both alone.
 ## Cmder
 The `CmderConfig.xml` file can be imported into the Cmder application and contains the following:
 - Preferred console settings
